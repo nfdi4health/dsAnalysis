@@ -323,6 +323,10 @@ Facts behind these items:
       release check in `release-trigger.yml` run `as-cran` on ubuntu, macOS
       and windows with R release and devel (macOS with R-devel left out:
       no binaries there). `cran-incoming: false` in both until
-      dsSupportClient is on CRAN, then switch it back on.
+      dsSupportClient is on CRAN, then switch it back on. The PDF manual is
+      built only on Linux and macOS with the released R (on Windows and
+      R-devel R CMD check's manual build failed with TinyTeX; decided
+      2026-11-30 to leave it): before a submission, check Windows with
+      win-builder (`devtools::check_win_devel()`).
     - Blocker: `dsSupportClient` must be on CRAN first (Imports can't come
       from GitHub), or the few functions used moved to Suggests.
