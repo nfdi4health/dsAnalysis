@@ -178,6 +178,13 @@ Opal dictionary. Only aggregates and metadata are read. Fill in labels
 it couldn't find; a re-run keeps them. The plan builds on this file, and
 its own `variables:` entries (e.g. a `role`) are added on top.
 
+**Nor do the studies' packages.** In the same session,
+`initPlanPackages(datasources = conns)` asks the servers which DataSHIELD
+server packages they have and writes the plan's `studies`, `packages`
+(those every study has) and `study-specific-packages` (only where a study
+differs). Only package names and versions are read; the rest of the plan
+stays as it is.
+
 ### Data protection
 
 The **content of the analysis plan and of `config/variables.yml` is sent

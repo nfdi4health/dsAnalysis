@@ -6,7 +6,9 @@ An R package that creates DataSHIELD **analysis project** environments
 (`initProject()`): a project folder with a login script, a DSLite test
 setup with mock data, a `main.R`, `dependencies.R` and a `config.yml`
 with a `production` and a `testing` profile. Exported functions:
-`initProject()`, `initMockData()`, `update_MockData()`, and for
+`initProject()`, `initMockData()`, `update_MockData()`, `initVariables()`,
+`initPlanPackages()` (the plan's studies and packages from the servers,
+2026-12-01), and for
 DataSHIELD packages `add_dsPackage()`, `remove_dsPackage()`,
 `install_dsPackage()`, `list_dsPackages()`, `sync_dsPackages()`,
 `check_project()`. Templates live in `inst/templates/` (`datashield/`,
