@@ -67,6 +67,9 @@ request. The scripts are a starting point: read and adapt them.
   `dsAnalysis::initVariables(datasources = conns)` writes them to
   `config/variables.yml` (types, categories, ranges, which study has
   what, labels from the Opal dictionary). The plan builds on it.
+- **The studies' packages:** `dsAnalysis::initPlanPackages(datasources = conns)`
+  writes the plan's `studies`, `packages` and `study-specific-packages`
+  from the servers (package names and versions only).
 - **What is sent to the Claude API:** the content of the plan and of
   `config/variables.yml` (variable names, labels, categories, ranges,
   study names, steps). Don't put anything confidential in them.
