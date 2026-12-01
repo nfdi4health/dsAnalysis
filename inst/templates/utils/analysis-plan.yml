@@ -27,13 +27,16 @@ project:
 
 symbol: D                         # as assigned in 01_DS_Login.R
 
-studies:                          # server names as in 01_DS_Login.R;
-  - server: DEMO_OBIBA_1          # the table name isn't needed here
-    packages: {dsBase: "6.3.2"}   # installed server packages (+ version)
-  - server: DEMO_OBIBA_2
-    packages: {dsBase: "6.3.2"}
-  - server: DEMO_OBIBA_3
-    packages: {dsBase: "6.3.2"}
+studies: [DEMO_OBIBA_1, DEMO_OBIBA_2, DEMO_OBIBA_3]  # server names as in 01_DS_Login.R
+
+# The server packages installed on the studies, with their versions in
+# quotes, declared once for all of them. initPlanPackages(datasources = conns)
+# writes both entries from your servers.
+packages: {dsBase: "6.3.2"}
+# Only if a study has other packages or versions: they add to the ones
+# above, or replace a version, for that study only.
+# study-specific-packages:
+#   DEMO_OBIBA_3: {dsBase: "6.3.0", dsMediation: "0.1.0"}
 
 package-catalogue: https://packages.datashield.org/packages.json
 
