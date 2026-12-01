@@ -18,7 +18,7 @@ Invisibly, the path of the plan file written.
 Asks the connected DataSHIELD servers which server packages they have, at which versions, and writes the `studies`, `packages` and `study-specific-packages` entries of the analysis plan (config/analysis-plan.yml) from the answer, so they don't have to be typed by hand.
 }
 \details{
-`packages` lists the packages every server has, each at the version most servers have; `study-specific-packages` lists, per server, the packages it has at another version or that only some servers have (omitted when all servers agree). The rest of the plan, comments included, is kept; an older list of studies with their own packages is replaced by the shorter form. Uses DSI::datashield.pkg_status(); only package names and versions are read, no data. Writes only the given file in the project (here::here()).
+`packages` lists the packages every server has, each at the version most servers have; `study-specific-packages` lists, per server, the packages it has at another version or that only some servers have (omitted when all servers agree). The rest of the plan, comments included, is kept; an older list of studies with their own packages is replaced by the shorter form. Server function called: `datashield.pkg_status` (from DSI), which only reports package names and versions, no data. Writes only the given file in the project (resolved via here::here()); stops with an error if no connections are found or if the file does not already exist.
 }
 \examples{
 \dontrun{
