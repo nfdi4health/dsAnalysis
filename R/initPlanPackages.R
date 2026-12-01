@@ -6,8 +6,31 @@
 #' @return Invisibly, the path of the plan file written.
 #' @examples
 #' \dontrun{
-#' # after logging in with R/01_DS_Login.R (R_CONFIG_ACTIVE = "production")
-#' initPlanPackages(datasources = conns)
+#' require('DSI')
+#' require('DSOpal')
+#' require('dsAnalysis')
+#' 
+#' builder <- DSI::newDSLoginBuilder()
+#' builder$append(server = "study1",
+#'                url = "https://opal-demo.obiba.org/",
+#'                user = "dsuser", password = "P@ssw0rd",
+#'                table = "CNSIM.CNSIM1", driver = "OpalDriver")
+#' builder$append(server = "study2",
+#'                url = "https://opal-demo.obiba.org/",
+#'                user = "dsuser", password = "P@ssw0rd",
+#'                table = "CNSIM.CNSIM2", driver = "OpalDriver")
+#' builder$append(server = "study3",
+#'                url = "https://opal-demo.obiba.org/",
+#'                user = "dsuser", password = "P@ssw0rd",
+#'                table = "CNSIM.CNSIM3", driver = "OpalDriver")
+#' logindata <- builder$build()
+#' connections <- DSI::datashield.login(logins = logindata, assign = TRUE, symbol = "D")
+#' 
+#' plan_file <- file.path(tempdir(), "analysis-plan.yml")
+#' writeLines(c("studies:", "packages:", "study-specific-packages:"), plan_file)
+#' initPlanPackages(datasources = connections, file = plan_file)
+#' 
+#' datashield.logout(connections)
 #' }
 #' @export
 initPlanPackages <- function(datasources = NULL, file = "config/analysis-plan.yml"){
