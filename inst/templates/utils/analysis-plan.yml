@@ -27,13 +27,16 @@ project:
 
 symbol: D                         # as assigned in 01_DS_Login.R
 
-studies:                          # server names as in 01_DS_Login.R;
-  - server: DEMO_OBIBA_1          # the table name isn't needed here
-    packages: {dsBase: "6.3.2"}   # installed server packages (+ version)
-  - server: DEMO_OBIBA_2
-    packages: {dsBase: "6.3.2"}
-  - server: DEMO_OBIBA_3
-    packages: {dsBase: "6.3.2"}
+studies: [DEMO_OBIBA_1, DEMO_OBIBA_2, DEMO_OBIBA_3]  # server names as in 01_DS_Login.R
+
+# The server packages installed on the studies, with their versions in
+# quotes; declared once for all studies. A study that differs gets its own
+# entry instead, which adds to these or overrides a version, e.g.
+#   studies:
+#     - DEMO_OBIBA_1
+#     - server: DEMO_OBIBA_2
+#       packages: {dsBase: "6.3.0"}
+packages: {dsBase: "6.3.2"}
 
 package-catalogue: https://packages.datashield.org/packages.json
 
