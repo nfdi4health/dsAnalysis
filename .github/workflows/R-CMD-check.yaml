@@ -9,7 +9,7 @@ on:
 
 jobs:
   check:
-    uses: nfdi4health/datashield-workflows/.github/workflows/r-cmd-check.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/r-cmd-check.yml@v1
     with:
       # The way CRAN checks: as-cran on ubuntu, macOS and windows, with R
       # release and devel (as cran-check.yml and the release check).
@@ -34,4 +34,4 @@ jobs:
     if: github.event_name == 'schedule'
     permissions:
       actions: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@v1
