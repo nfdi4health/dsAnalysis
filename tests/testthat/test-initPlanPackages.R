@@ -67,3 +67,24 @@ test_that("initPlanPackages writes the packages of a single connection", {
   testthat::expect_equal(plan$packages$dsBase, as.character(utils::packageVersion("dsBase")))
   testthat::expect_null(plan$`study-specific-packages`)
 })
+
+test_that("initPlanPackages leaves resourcer out of the plan", {
+  project <- tempfile("plan-resourcer-")
+  dir.create(file.path(project, "config"), recursive = TRUE)
+  withr::defer(unlink(project, recursive = TRUE))
+  testthat::local_mocked_bindings(here = function(...) file.path(project, ...), .package = "here")
+  servers <- c("study1", "study2")
+  packages <- c("dsBase", "resourcer")
+  testthat::local_mocked_bindings(datashield.pkg_status = function(conns){
+    list(package_status = matrix(TRUE, 2, 2, dimnames = list(packages, servers)),
+         version_status = matrix(c("6.3.5", "1.5.2", "6.3.5", "1.5.2"), 2, 2, dimnames = list(packages, servers)))
+  }, .package = "DSI")
+  path <- file.path(project, "config", "analysis-plan.yml")
+  writeLines(c("symbol: D", "studies: [old]", "steps: []"), path)
+
+  testthat::expect_message(dsAnalysis::initPlanPackages(datasources = list(study1 = 1, study2 = 2)),
+                           "Left out .*resourcer")
+  plan <- yaml::read_yaml(path)
+  testthat::expect_equal(names(plan$packages), "dsBase")
+  testthat::expect_null(plan$`study-specific-packages`)
+})

@@ -71,6 +71,8 @@ test_that("initPlanPackages writes the demo servers' packages into the plan", {
   testthat::expect_equal(plan$studies, names(demo$conns))
   testthat::expect_true("dsBase" %in% names(plan$packages))
   testthat::expect_match(plan$packages$dsBase, "^[0-9]+(\\.[0-9]+)+$")
+  #### data import (resourcer, on the demo servers), not analysis: never in the plan
+  testthat::expect_false(any(internal_not_for_dslite() %in% c(names(plan$packages), names(unlist(plan$`study-specific-packages`)))))
 })
 
 test_that("sync_dsPackages lists the demo servers' packages and profiles without installing", {
@@ -82,5 +84,6 @@ test_that("sync_dsPackages lists the demo servers' packages and profiles without
   listed <- NULL
   utils::capture.output(listed <- suppressMessages(dsAnalysis::sync_dsPackages(demo$conns, install = FALSE)))
   testthat::expect_true("dsBase" %in% listed$package)
+  testthat::expect_false(any(internal_not_for_dslite() %in% listed$package))
   testthat::expect_true(all(c("package", "servers", "versions", "version", "installed") %in% names(listed)))
 })
