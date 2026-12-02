@@ -15,6 +15,11 @@ analysis plan you write.
    remotes::install_github("nfdi4health/dsAnalysis")
    ```
 
+   This installs the latest release (`main` only gets releases). A
+   particular version: `remotes::install_github("nfdi4health/dsAnalysis@1.0.0")`.
+   What changed in each version is in `NEWS.md` and on the
+   [releases page](https://github.com/nfdi4health/dsAnalysis/releases).
+
 2. **Create a project:**
 
    ``` r
