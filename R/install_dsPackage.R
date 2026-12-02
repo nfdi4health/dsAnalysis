@@ -8,7 +8,7 @@
 #' @param client Single character string giving the name of the client-side R package to install alongside the server package; only usable when dsPackage has length one.
 #' @param client_version Single character string giving the version of the client package to install; only usable when dsPackage has length one.
 #' @param client_source Single character string giving the GitHub repository of the client package in "owner/repo" form; only usable when dsPackage has length one.
-#' @return Returns invisibly: the character vector of package names supplied, when multiple packages were installed in a loop, or the list of resolved package specifications (server and, if given, client) for a single-package call. As a side effect it installs packages into the current renv project's library (updating its lockfile), updates the local DSLite setup, and appends records to dependencies.R in the project.
+#' @return Returns invisibly: a character vector of the requested package names when called with more than one package (installation then happens via a per-package recursive call), or a list with `server` and optionally `client` elements describing the resolved package specification(s) when called for a single package. As a side effect it installs the package(s) into the current renv project's library (updating its lockfile via renv::install()), registers the server package with the local DSLite setup via add_dsPackage(), and appends dependency records to dependencies.R in the project.
 #' @examples
 #' \dontrun{
 #' proj <- tempdir()
