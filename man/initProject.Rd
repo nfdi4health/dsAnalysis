@@ -20,7 +20,7 @@ Invisibly returns the character string giving the path to the newly created proj
 Sets up a new local R project pre-configured for DataSHIELD analyses, including folder structure, starter scripts, and environment/config files for switching between live servers and local DSLite testing.
 }
 \details{
-Creates the project with usethis::create_project(), manages its dedicated package library with renv (renv::init(), renv::install(), renv::hydrate(), renv::snapshot()), and downloads example CNSIM mock datasets from the dsBaseClient GitHub repository via utils::download.file(). It also writes .Renviron, .gitignore, and config.yml files, and copies in template R scripts, an analysis-plan.yml, a GitHub Actions workflow, a dependencies.R file, and a README; this is purely local project scaffolding and does not contact any DataSHIELD server.
+Creates the project with usethis::create_project(), manages its dedicated package library with renv (renv::init(), renv::install(), renv::hydrate(), renv::snapshot()), and downloads example CNSIM mock datasets from the dsBaseClient GitHub repository via utils::download.file(). It also writes .Renviron, .gitignore, and config.yml files, and copies in template R scripts, an analysis-plan.yml, two GitHub Actions workflows (the analysis script suggestions and the clean-up of their branches), a dependencies.R file, and a README; this is purely local project scaffolding and does not contact any DataSHIELD server.
 }
 \examples{
 \dontrun{
