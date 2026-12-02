@@ -36,7 +36,7 @@ Returns invisibly: the character vector of package names supplied, when multiple
 Installs one or more DataSHIELD server-side packages, optionally with a matching client package, into the current renv project and registers them with the local DSLite setup.
 }
 \details{
-Resolves package specifications with the internal resolve_dsPackage() helper and installs them with renv::install() into the project found by here::here(), updating that project's renv library and lockfile. Also updates the local DSLite setup via add_dsPackage() and appends the new dependencies to dependencies.R via an internal renv_record() helper. When dsPackage has length greater than one, the function calls itself once per name with no version/ref/source/client options, since those only make sense for a single package.
+Resolves package specifications with the internal resolve_dsPackage() helper and installs them with renv::install() into the project found by here::here(), updating that project's renv library and lockfile. Also updates the local DSLite setup via add_dsPackage() and appends the new dependencies to dependencies.R via an internal renv_record() helper. Packages used for data import rather than analysis (resourcer) are refused with an error. When dsPackage has length greater than one, the function calls itself once per name with no version/ref/source/client options, since those only make sense for a single package.
 }
 \examples{
 \dontrun{

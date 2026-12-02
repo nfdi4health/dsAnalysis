@@ -1,6 +1,6 @@
 #' @title Matches the local packages and DSLite setup to the DataSHIELD servers
 #' @description Compares package versions installed locally with those available on the connected DataSHIELD servers, and installs any that are missing or outdated.
-#' @details Side effects on the analyst's machine: calls install_dsPackage() to install or update packages in the local R library when install = TRUE, and if utils/setup/01_DSLite_Setup.R exists, may append newly-available packages to it via add_dsPackage(). Uses DSI::datashield.profiles() to report which DataSHIELD profiles the servers use, DSI::datashield.pkg_status() to learn which packages and versions each server offers, and utils::packageVersion() to check what is installed locally. When a package has different versions across servers, the lowest common version is chosen for local installation so the client works with all connected servers; informative messages are printed about such mismatches and about packages available on only some servers.
+#' @details Side effects on the analyst's machine: calls install_dsPackage() to install or update packages in the local R library when install = TRUE, and if utils/setup/01_DSLite_Setup.R exists, may append newly-available packages to it via add_dsPackage(). Uses DSI::datashield.profiles() to report which DataSHIELD profiles the servers use, DSI::datashield.pkg_status() to learn which packages and versions each server offers, and utils::packageVersion() to check what is installed locally. Packages the servers use for data import rather than analysis (resourcer) are left out of the report and never installed. When a package has different versions across servers, the lowest common version is chosen for local installation so the client works with all connected servers; informative messages are printed about such mismatches and about packages available on only some servers.
 #' @param conns DataSHIELD connections; found in the session if not given
 #' @param install Logical, default TRUE; if TRUE missing or outdated packages are installed locally, if FALSE only a report of what would be installed is printed and returned, with nothing installed.
 #' @return Returns (invisibly) a data frame with one row per server-side package, giving the servers it is on, the versions found, the version chosen for local installation, and the locally installed version (NA if absent); when install = FALSE it is also printed to the console as a report, and no packages are installed.
@@ -54,8 +54,14 @@ sync_dsPackages <- function(conns = NULL, install = TRUE){
   }
 
   status <- DSI::datashield.pkg_status(conns)
-  on_server <- status$package_status
-  versions <- status$version_status
+  #### packages for data import (resourcer), not analysis: never installed for DSLite
+  keep <- !(rownames(status$package_status) %in% internal_not_for_dslite())
+  if(!all(keep)){
+    message("Left out (data import on the servers, not used for analysis or in DSLite): ",
+            paste(rownames(status$package_status)[!keep], collapse = ", "), ".")
+  }
+  on_server <- status$package_status[keep, , drop = FALSE]
+  versions <- status$version_status[keep, , drop = FALSE]
 
   servers_packages <- data.frame(package = rownames(on_server),
                                  servers = apply(on_server, 1, function(x) paste(colnames(on_server)[x], collapse = ", ")),
