@@ -69,3 +69,10 @@ test_that("internal_variable_facts prints nothing when describing a continuous v
   testthat::expect_identical(printed, character(0))
   testthat::expect_identical(res$type, "continuous")
 })
+
+test_that("internal_variable_facts gives no messages when describing a continuous variable", {
+  setup <- local_cnsim_project()
+  conns <- setup$conns
+  testthat::expect_no_message(res <- dsAnalysis:::internal_variable_facts("D$LAB_TSC", datasources = conns))
+  testthat::expect_identical(res$type, "continuous")
+})
