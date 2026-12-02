@@ -57,8 +57,8 @@ fix it.
 
 ## Analysis scripts from the plan
 
-`config/analysis-plan.yml` describes the analysis: the studies, the
-variables and the steps. Each push that changes it runs the workflow in
+`config/analysis-plan.yml` describes the analysis: the studies, their
+packages and the steps. Each push that changes it runs the workflow in
 `.github/workflows/datashield-analysis-suggest.yml`, which drafts a
 script per step, tests them on mock data and proposes them as a pull
 request. The scripts are a starting point: read and adapt them.
@@ -66,7 +66,8 @@ request. The scripts are a starting point: read and adapt them.
 - **The variables:** after logging in to the live servers,
   `dsAnalysis::initVariables(datasources = conns)` writes them to
   `config/variables.yml` (types, categories, ranges, which study has
-  what, labels from the Opal dictionary). The plan builds on it.
+  what, labels from the Opal dictionary). The workflow takes the
+  variables only from this file: run it before your first push.
 - **The studies' packages:** `dsAnalysis::initPlanPackages(datasources = conns)`
   writes the plan's `studies`, `packages` and `study-specific-packages`
   from the servers (package names and versions only).
