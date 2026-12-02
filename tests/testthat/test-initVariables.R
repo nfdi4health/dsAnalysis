@@ -12,7 +12,7 @@ test_that("initVariables writes each variable's type, range or categories, studi
   testthat::expect_equal(tsc$type, "continuous")
   testthat::expect_equal(tsc$label, "Total Serum Cholesterol")    # "(en) " removed
   testthat::expect_equal(unlist(tsc$studies), c("sim1", "sim2", "sim3"))
-  #### the 5% and 95% quantiles lie inside the real values, never at their ends
+  #### the 25% and 75% quantiles lie inside the real values, never at their ends
   real <- c(cnsim$real$sim1$LAB_TSC, cnsim$real$sim2$LAB_TSC, cnsim$real$sim3$LAB_TSC)
   testthat::expect_length(tsc$range, 2)
   testthat::expect_gt(tsc$range[[1]], min(real, na.rm = TRUE))
@@ -189,7 +189,7 @@ test_that("initVariables replaces the old header and keeps no comments on a re-r
   lines <- readLines(path)
   testthat::expect_false("# a comment of my own" %in% lines)
   testthat::expect_match(lines[1], "^# Written by dsAnalysis::initVariables\\(\\)", fixed = FALSE)
-  testthat::expect_true(any(grepl("^# range: the pooled 5% and 95% quantiles", lines)))
+  testthat::expect_true(any(grepl("^# range: the pooled 25% and 75% quantiles", lines)))
   testthat::expect_equal(sum(grepl("^# Written by", lines)), 1)
 })
 
