@@ -18,7 +18,7 @@ Returns invisibly NULL if every requested package was already present, otherwise
 Adds one or more DataSHIELD server-side packages (and their client-side counterparts) to the project's DSLite setup script and dependency tracking file.
 }
 \details{
-Reads and rewrites the local file utils/setup/01_DSLite_Setup.R (located via here::here), using internal helper functions to detect packages already listed, insert library() calls for the client packages, and update the vector of server packages passed to DSLite's configuration. It also calls internal_dependencies_set_dsPackages() to add corresponding library calls to the project's dependencies file so renv tracks both server and client packages. Packages used for data import rather than analysis (resourcer) are skipped with a message. Packages already present in the setup file are skipped with a message and excluded from the writes; nothing is written to either file if all requested packages are already included.
+Reads and rewrites the local file utils/setup/01_DSLite_Setup.R (located via here::here), using internal helper functions to detect packages already listed, insert library() calls for the client packages, and update the vector of server packages passed to DSLite's configuration. It also calls internal_dependencies_set_dsPackages() to add corresponding library calls to the project's dependencies file so renv tracks both server and client packages. Packages used for data import rather than analysis (resourcer) are skipped with a message. Packages already present in the setup file are skipped with a message and excluded from the writes; nothing is written to either file if all requested packages are already included or are import-only.
 }
 \examples{
 \dontrun{
