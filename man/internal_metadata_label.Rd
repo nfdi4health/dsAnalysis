@@ -7,7 +7,7 @@
 internal_metadata_label(x, datasources, language = NULL)
 }
 \arguments{
-\item{x}{The variable on the servers, e.g. "D$LAB_TSC".}
+\item{x}{Name of the variable on the server, e.g. "D$LAB_TSC", as a character string.}
 
 \item{datasources}{A list of DSI::DSConnection-class objects representing the DataSHIELD connections to query; the first datasource with a usable label wins.}
 

@@ -2,7 +2,7 @@
 #' @title Read a variable's label through DataSHIELD
 #' @description Returns the label a server attached to a variable, as dsBaseClient's ds.metadata() reports it.
 #' @details Calls dsBaseClient::ds.metadata() for the variable on each datasource, wrapped in tryCatch so a server-side error yields NULL instead of stopping execution. If language is supplied, labels are first restricted to those whose Opal-style prefix matches, e.g. "(en)", falling back to all labels if none match. Any language prefix is then stripped locally in R, and the first non-empty label found (in datasource order) is returned. No files are written; this function only reads metadata already produced by the server function ds.metadata().
-#' @param x The variable on the servers, e.g. "D$LAB_TSC".
+#' @param x Name of the variable on the server, e.g. "D$LAB_TSC", as a character string.
 #' @param datasources A list of DSI::DSConnection-class objects representing the DataSHIELD connections to query; the first datasource with a usable label wins.
 #' @param language Optional language code, e.g. "en", used to keep only labels tagged with a matching Opal-style prefix such as "(en)"; if NULL (the default) or no label matches, all labels are considered.
 #' @return A character string with the first non-empty label found across datasources (after optional language filtering and prefix removal), or "" if no study returns a usable label.
