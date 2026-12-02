@@ -25,7 +25,7 @@ jobs:
     needs: release
     permissions:
       contents: write   # the cran-<version> tag (not set in a dry run)
-    uses: nfdi4health/datashield-workflows/.github/workflows/cran-submit.yml@main
+    uses: nfdi4health/datashield-workflows/.github/workflows/cran-submit.yml@v1
     with:
       ref: main          # the commit with the release's version
       dry-run: true
