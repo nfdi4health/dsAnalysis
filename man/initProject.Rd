@@ -7,14 +7,14 @@
 initProject(path, name = NULL, switch_to_proj = FALSE)
 }
 \arguments{
-\item{path}{Character string giving the local directory in which to create the new project folder, e.g. "~/projects"; the literal value "home" is treated the same as "~" and both are expanded to the user's home directory via fs::path_expand(). If left out, an interactive session asks whether to create the project directly under the home directory and, if confirmed, path is set to "~"; outside an interactive session, or if not confirmed, the function stops without creating anything.}
+\item{path}{Character string giving the local directory in which to create the new project folder, e.g. "~/projects"; the literal value "home" is treated the same as "~" and both are expanded to the user's home directory via fs::path_expand(). If the argument is left out entirely, an interactive session asks whether to create the project directly under the home directory and, if confirmed, path is set to "~"; outside an interactive session, or if not confirmed, the function stops without creating anything.}
 
 \item{name}{Character string giving the name of the new project; required (the function stops with an error if left NULL), and is used as the name of the new subfolder created under path.}
 
 \item{switch_to_proj}{Logical flag indicating whether to activate the newly created project in the current R session via usethis::proj_activate once setup is complete; defaults to FALSE.}
 }
 \value{
-Invisibly returns the character string giving the path to the newly created project folder; the main effect is the creation of that folder together with its subfolders (results, utils, citations, config, .github/workflows, etc.), template R scripts, config/.Renviron/.gitignore files, downloaded mock data, and an renv-managed package library.
+Invisibly returns the character string giving the path to the newly created project folder. As a side effect it creates that folder (with subfolders such as results/tables, results/figures, utils/mock_data/demo_obiba, utils/data_dictionary, utils/setup, citations, config, and .github/workflows), writes template R scripts, config.yml, analysis-plan.yml, .Renviron, .gitignore, dependencies.R and README.md into it, downloads the CNSIM1-3 mock datasets into utils/mock_data/demo_obiba, and sets up a dedicated renv package library and lockfile inside the project folder.
 }
 \description{
 Sets up a new local R project pre-configured for DataSHIELD analyses, including folder structure, starter scripts, and environment/config files for switching between live servers and local DSLite testing.
