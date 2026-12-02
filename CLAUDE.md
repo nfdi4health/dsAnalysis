@@ -177,15 +177,24 @@ the `paths:` settings of `config/analysis-suggest.yml`):
     replace or drop it then.
 16. ~~Optional: `R-CMD-check.yaml` (r-lib's, daily) could become a short~~ (done 2026-10-02)
     caller of `../datashield-workflows/.github/workflows/r-cmd-check.yml`.
-18. **First release** (`dev` → `main` flow, set up 2026-10-02): remove
-    `dry-run: true` from `.github/workflows/release-publish.yml` once a
-    dry run has shown the expected version. With no tags, semantic-release
-    starts at `1.0.0`; to start at 0.x, tag `main` as `0.0.0` first (no `v`
-    prefix). Outside the repo (the user): branch protection comes from
-    the rulesets in `../repo-governance/rulesets/` (dsAnalysis added to the
-    targets 2026-10-02; its `RULESET_ADMIN_PAT` must reach the
-    `FlorianSchw` account, not only `nfdi4health`); the secret
-    `API_TOKEN_GITHUB` of the old release workflows is no longer used.
+18. ~~**First release**~~ (done 2026-12-02: **1.0.0**, user's choice of
+    1.0.0 over 0.x, so no `0.0.0` tag; NEWS.md covers the whole history).
+    Releases are real now (`release-publish.yml`: `dry-run: false`,
+    `draft-release: false`), and each one is followed by `cran-submit.yml`
+    as a dry run (builds the package, sends nothing, sets no tag), which
+    stays a dry run until dsAnalysis goes to CRAN (item 31).
+    `cran-comments.md` still has placeholders for the check results: fill
+    them in before a real submission. On `main`, the CRAN waiting time
+    (`cran-waiting-time / waiting-time`) is a required check
+    (repo-governance's `protect-main-cran`, list
+    `protect-main-cran.targets.json`); the bots' App may push the release
+    commit past the rulesets. The merge in the release chain passes
+    `head-sha` (only the commit the checks ran on). Things the release
+    test found are fixed in datashield-workflows (#193, #196, #201) and
+    repo-governance (#20, #21). Outside the repo (the user): branch
+    protection comes from the rulesets in `../repo-governance/rulesets/`;
+    the secret `API_TOKEN_GITHUB` of the old release workflows is no
+    longer used.
 
 ### F. Package management, renv and README (agreed 2026-10-02)
 
