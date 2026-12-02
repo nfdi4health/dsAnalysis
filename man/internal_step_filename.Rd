@@ -12,7 +12,7 @@ internal_step_filename(number, title)
 \item{title}{The step's title from the plan, e.g. "Descriptive statistics".}
 }
 \value{
-A character string giving the relative file path for the step's script, built from "R", a slash (via file.path), the step number as two digits, an underscore, the slugified title (lower case, runs of non-alphanumeric characters replaced by a single underscore, or "step" if that yields an empty string), and the ".R" extension; no file is created on disk.
+A character string: "R/", the number with two digits, "_", the title in lower case with every run of other characters than letters and digits replaced by one "_", and ".R".
 }
 \description{
 Builds the name of the R script for one step of the analysis plan, e.g. "R/03_descriptive_statistics.R".
