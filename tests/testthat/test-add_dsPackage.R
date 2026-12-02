@@ -204,3 +204,104 @@ test_that("add_dsPackage keeps resourcer out of the DSLite setup and adds the ot
   testthat::expect_true("library(dsSurvivalClient)" %in% after)
   testthat::expect_false(any(grepl("resourcer", after)))
 })
+
+test_that("add_dsPackage returns only the non-resourcer packages invisibly and writes only their library calls to dependencies.R", {
+  tmp_proj <- withr::local_tempdir("dslite-resdeps-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  writeLines(c("library(here)"), con = file.path(tmp_proj, "dependencies.R"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  testthat::expect_message(added <- dsAnalysis::add_dsPackage(dsPackage = c("resourcer", "dsSurvival")),
+                           "The package resourcer is used for data import on the servers, not for analysis; it is not added to the DSLite setup\\.")
+  testthat::expect_identical(added, "dsSurvival")
+  
+  lines_after <- readLines(setup_file)
+  testthat::expect_identical(internal_dslite_included_packages(lines_after), c("dsBase", "dsSurvival"))
+  
+  deps_after <- readLines(file.path(tmp_proj, "dependencies.R"))
+  testthat::expect_true("library(dsSurvival); library(dsSurvivalClient)" %in% deps_after)
+  testthat::expect_false(any(grepl("resourcer", deps_after)))
+})
+
+test_that("add_dsPackage returns NULL invisibly and leaves the setup file unchanged when only resourcer is requested", {
+  tmp_proj <- withr::local_tempdir("dslite-resonly-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  writeLines(c("library(here)"), con = file.path(tmp_proj, "dependencies.R"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  before <- readLines(setup_file)
+  res <- testthat::expect_invisible(suppressMessages(dsAnalysis::add_dsPackage(dsPackage = "resourcer", client = "resourcerClient")))
+  testthat::expect_null(res)
+  testthat::expect_identical(readLines(setup_file), before)
+  testthat::expect_identical(readLines(file.path(tmp_proj, "dependencies.R")), "library(here)")
+})
+
+test_that("add_dsPackage returns NULL invisibly when all requested packages are already included", {
+  tmp_proj <- withr::local_tempdir("dslite-allincl-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  writeLines(c("library(here)"), con = file.path(tmp_proj, "dependencies.R"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  res <- testthat::expect_invisible(suppressMessages(dsAnalysis::add_dsPackage(dsPackage = "dsBase")))
+  testthat::expect_null(res)
+  testthat::expect_identical(readLines(file.path(tmp_proj, "dependencies.R")), "library(here)")
+})
+
+test_that("add_dsPackage adds only the not-yet-included package when one of two packages is already in the setup", {
+  tmp_proj <- withr::local_tempdir("dslite-partial-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  writeLines(c("library(here)"), con = file.path(tmp_proj, "dependencies.R"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  testthat::expect_message(added <- dsAnalysis::add_dsPackage(dsPackage = c("dsBase", "dsSurvival")),
+                           "The DataSHIELD package dsBase is already included in the DSLite Setup\\.")
+  testthat::expect_identical(added, "dsSurvival")
+  
+  lines_after <- readLines(setup_file)
+  testthat::expect_identical(internal_dslite_included_packages(lines_after), c("dsBase", "dsSurvival"))
+  testthat::expect_equal(sum(lines_after == "library(dsSurvivalClient)"), 1)
+  
+  deps_after <- readLines(file.path(tmp_proj, "dependencies.R"))
+  testthat::expect_true("library(dsSurvival); library(dsSurvivalClient)" %in% deps_after)
+  testthat::expect_false(any(grepl("dsBaseClient", deps_after)))
+})
+
+test_that("add_dsPackage adds no library call for a package whose client is NA but still lists it in the DSLite include vector", {
+  tmp_proj <- withr::local_tempdir("dslite-naclient-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  added <- suppressMessages(dsAnalysis::add_dsPackage(dsPackage = "dsSurvival", client = NA_character_))
+  testthat::expect_identical(added, "dsSurvival")
+  
+  lines_after <- readLines(setup_file)
+  testthat::expect_identical(internal_dslite_included_packages(lines_after), c("dsBase", "dsSurvival"))
+  testthat::expect_false(any(grepl("library(NA)", lines_after, fixed = TRUE)))
+  testthat::expect_false(any(grepl("dsSurvivalClient", lines_after, fixed = TRUE)))
+})
+
+test_that("add_dsPackage called twice for the same package leaves one include entry and one client library call", {
+  tmp_proj <- withr::local_tempdir("dslite-twice-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  writeLines(c("library(here)"), con = file.path(tmp_proj, "dependencies.R"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  dsAnalysis::add_dsPackage(dsPackage = "dsSurvival")
+  lines_first <- readLines(setup_file)
+  
+  testthat::expect_message(res <- dsAnalysis::add_dsPackage(dsPackage = "dsSurvival"),
+                           "The DataSHIELD package dsSurvival is already included in the DSLite Setup\\.")
+  testthat::expect_null(res)
+  testthat::expect_identical(readLines(setup_file), lines_first)
+  testthat::expect_equal(sum(lines_first == "library(dsSurvivalClient)"), 1)
+  testthat::expect_identical(internal_dslite_included_packages(lines_first), c("dsBase", "dsSurvival"))
+  
+  deps_after <- readLines(file.path(tmp_proj, "dependencies.R"))
+  testthat::expect_equal(sum(deps_after == "library(dsSurvival); library(dsSurvivalClient)"), 1)
+})
