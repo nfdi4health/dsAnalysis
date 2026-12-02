@@ -1,3 +1,10 @@
+## [1.1.0](https://github.com/nfdi4health/dsAnalysis/compare/1.0.0...1.1.0) (2026-12-02)
+
+### Features
+
+* new analysis projects call datashield-workflows@v1 ([a5c803a](https://github.com/nfdi4health/dsAnalysis/commit/a5c803ae7cc8fb3babb4ac4c4646bcb9ace7ee7f))
+* subscription-logins in the analysis caller template ([70eaf4f](https://github.com/nfdi4health/dsAnalysis/commit/70eaf4fd2c30790d2c75e0543ad70cdff0fbe31f))
+
 ## 1.0.0 (2026-12-02)
 
 ### ⚠ BREAKING CHANGES
