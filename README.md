@@ -175,8 +175,9 @@ live servers, `initVariables(datasources = conns)` writes
 categories or range (the pooled 5% and 95% quantiles), which study has
 it, and the labels, category labels and missing-value codes from the
 Opal dictionary. Only aggregates and metadata are read. Fill in labels
-it couldn't find; a re-run keeps them. The plan builds on this file, and
-its own `variables:` entries (e.g. a `role`) are added on top.
+it couldn't find; a re-run keeps them. The workflow takes the variables
+only from this file (run it before the first push); roles such as
+outcome or exposure go into the plan's steps.
 
 **Nor do the studies' packages.** In the same session,
 `initPlanPackages(datasources = conns)` asks the servers which DataSHIELD
