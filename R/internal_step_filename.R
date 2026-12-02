@@ -3,7 +3,7 @@
 #' @description Builds the name of the R script for one step of the analysis plan, e.g. "R/03_descriptive_statistics.R".
 #' @param number The step's position in the plan, a whole number from 1 to 99.
 #' @param title The step's title from the plan, e.g. "Descriptive statistics".
-#' @return A character string: "R/", the number with two digits, "_", the title in lower case with every run of other characters than letters and digits replaced by one "_", and ".R".
+#' @return A character string giving the relative file path for the step's script, built from "R", a slash (via file.path), the step number as two digits, an underscore, the slugified title (lower case, runs of non-alphanumeric characters replaced by a single underscore, or "step" if that yields an empty string), and the ".R" extension; no file is created on disk.
 internal_step_filename <- function(number, title){
 
   if (length(number) != 1 || is.na(number) || number < 1 || number > 99 || number != round(number)) {
