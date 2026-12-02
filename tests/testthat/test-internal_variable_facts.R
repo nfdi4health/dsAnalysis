@@ -8,7 +8,7 @@ test_that("internal_variable_facts reports a factor variable as categorical with
   testthat::expect_identical(names(res), c("type", "levels", "range"))
 })
 
-test_that("internal_variable_facts reports a numeric variable as continuous with a two-decimal 5%/95% range and no levels", {
+test_that("internal_variable_facts reports a numeric variable as continuous with a two-decimal 25%/75% range and no levels", {
   setup <- local_cnsim_project()
   conns <- setup$conns
   res <- dsAnalysis:::internal_variable_facts("D$LAB_TSC", datasources = conns)
