@@ -230,3 +230,81 @@ test_that("initVariables leaves out a study whose values are all missing, and a 
   testthat::expect_equal(unlist(by_name$LAB_TSC$studies), c("sim1", "sim3"))
   testthat::expect_length(by_name$LAB_TSC$range, 2)
 })
+
+test_that("initVariables writes the pooled 25% and 75% quantiles of ds.quantileMean as the range", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  
+  quant <- dsBaseClient::ds.quantileMean("D$LAB_TSC", type = "combine", datasources = cnsim$conns)
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns), "Wrote 11 variables")
+  written <- yaml::read_yaml(path)$variables
+  tsc <- Find(function(v) v$name == "LAB_TSC", written)
+  testthat::expect_length(tsc$range, 2)
+  testthat::expect_equal(tsc$range[[1]], round(unname(quant[["25%"]]), 2), tolerance = 1e-6)
+  testthat::expect_equal(tsc$range[[2]], round(unname(quant[["75%"]]), 2), tolerance = 1e-6)
+  testthat::expect_gt(tsc$range[[1]], unname(quant[["5%"]]))
+  testthat::expect_lt(tsc$range[[2]], unname(quant[["95%"]]))
+})
+
+test_that("initVariables uses the label of the Opal dictionary given through tables for the matching server only", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  seen <- list()
+  testthat::local_mocked_bindings(internal_opal_dictionary = function(connection, table, locale = "en"){
+    seen[[length(seen) + 1]] <<- table
+    if (is.na(table)) return(NULL)
+    list(labels = list(GENDER = "Sex of the participant"),
+         categories = data.frame(variable = "GENDER", name = c("0", "1"), missing = c(FALSE, TRUE),
+                                 label = c("woman", "man"), stringsAsFactors = FALSE))
+  })
+  
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns, tables = list(sim1 = "CNSIM.CNSIM1")),
+                           "No Opal dictionary read for sim2, sim3")
+  testthat::expect_equal(seen[[1]], "CNSIM.CNSIM1")
+  testthat::expect_true(all(is.na(unlist(seen[2:3]))))
+  written <- yaml::read_yaml(path)$variables
+  gender <- Find(function(v) v$name == "GENDER", written)
+  testthat::expect_equal(gender$label, "Sex of the participant")
+  testthat::expect_equal(names(gender$categories), "0")
+  testthat::expect_equal(gender$categories[["0"]], "woman")
+  testthat::expect_equal(unlist(gender$missing_codes), "1")
+})
+
+test_that("initVariables writes only one server's variables when given a single connection", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns[1]), "Wrote 11 variables")
+  written <- yaml::read_yaml(path)$variables
+  testthat::expect_true(all(vapply(written, function(v) identical(unlist(v$studies), "sim1"), logical(1))))
+  testthat::expect_equal(sort(vapply(written, function(v) v$name, character(1))), sort(colnames(cnsim$real$sim1)))
+})
+
+test_that("initVariables creates the folder of a nested path that doesn't exist yet", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  
+  testthat::expect_false(dir.exists(file.path(cnsim$project, "a", "b")))
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns, file = "a/b/vars.yml"),
+                           "Wrote 11 variables to a/b/vars.yml")
+  testthat::expect_equal(path, file.path(cnsim$project, "a/b/vars.yml"))
+  testthat::expect_true(file.exists(path))
+  testthat::expect_length(yaml::read_yaml(path)$variables, 11)
+})
+
+test_that("initVariables header names the 25% and 75% quantiles and the file's date", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns), "Wrote 11 variables")
+  lines <- readLines(path)
+  testthat::expect_equal(lines[1], paste0("# Written by dsAnalysis::initVariables() on ", format(Sys.Date()),
+                                         " from the servers' metadata."))
+  testthat::expect_true("# range: the pooled 25% and 75% quantiles, not the minimum and maximum." %in% lines)
+  testthat::expect_false(any(grepl("5% and 95%", lines, fixed = TRUE)))
+})
