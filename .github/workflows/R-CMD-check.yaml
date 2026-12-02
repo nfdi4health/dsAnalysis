@@ -28,7 +28,7 @@ jobs:
       # warn on every run. Switch back on once it is.
       cran-incoming: false
     secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      codecov-token: ${{ secrets.CODECOV_TOKEN }}
 
   keepalive:
     if: github.event_name == 'schedule'
