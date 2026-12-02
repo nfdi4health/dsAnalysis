@@ -5,10 +5,14 @@
 #' @param x The variable on the servers, e.g. "D$LAB_TSC".
 #' @param datasources A list of DSI::DSConnection-class objects to ask; the first non-empty label is used.
 #' @return A character string, empty if no study has a label.
-internal_metadata_label <- function(x, datasources){
+internal_metadata_label <- function(x, datasources, language = NULL){
 
   metadata <- tryCatch(dsBaseClient::ds.metadata(x, datasources = datasources), error = function(e) NULL)
   labels <- unlist(lapply(metadata, function(m) m$label))
+  if (!is.null(language)) {
+    wanted <- labels[startsWith(labels, paste0("(", language, ")"))]
+    if (length(wanted) > 0) labels <- wanted
+  }
   labels <- trimws(sub("^\\([A-Za-z_-]+\\)\\s*", "", labels))
   labels <- labels[nzchar(labels)]
 
