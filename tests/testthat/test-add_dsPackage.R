@@ -185,3 +185,22 @@ test_that("add_dsPackage errors when a step marker is missing from 01_DSLite_Set
   testthat::expect_error(dsAnalysis::add_dsPackage(dsPackage = "dsSurvival"),
                          "Please don't edit the step markers\\.")
 })
+
+test_that("add_dsPackage keeps resourcer out of the DSLite setup and adds the other packages", {
+  tmp_proj <- tempfile("dslite-setup-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  withr::defer(unlink(tmp_proj, recursive = TRUE))
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  before <- readLines(setup_file)
+
+  testthat::expect_message(res <- dsAnalysis::add_dsPackage("resourcer"), "not added to the DSLite setup")
+  testthat::expect_null(res)
+  testthat::expect_identical(readLines(setup_file), before)
+
+  suppressMessages(dsAnalysis::add_dsPackage(c("resourcer", "dsSurvival"), client = c(NA, "dsSurvivalClient")))
+  after <- readLines(setup_file)
+  testthat::expect_true("library(dsSurvivalClient)" %in% after)
+  testthat::expect_false(any(grepl("resourcer", after)))
+})
