@@ -365,3 +365,110 @@ test_that("check_project returns the unsynchronized comparison invisibly", {
   testthat::expect_identical(vis$value, sync_bad)
   testthat::expect_equal(length(msgs), 1L)
 })
+
+test_that("check_project with the default fix = NULL in a non-interactive session reports the differences, passes here::here() as project to internal_renv_compare once and calls no renv action", {
+  tmp_proj <- withr::local_tempdir("renv-default-fix-")
+  writeLines("{}", file.path(tmp_proj, "renv.lock"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  counters <- new.env(parent = emptyenv())
+  counters$compare <- 0L
+  counters$project <- NULL
+  counters$restore <- 0L
+  counters$snapshot <- 0L
+  sync_bad <- list(synchronized = FALSE, recorded = character(0), used_not_installed = character(0),
+                   recorded_not_installed = character(0), used_not_recorded = "stringr",
+                   other_version = character(0), unexplained = FALSE)
+  testthat::local_mocked_bindings(internal_renv_compare = function(project) {
+    counters$compare <- counters$compare + 1L
+    counters$project <- project
+    sync_bad
+  })
+  testthat::local_mocked_bindings(restore = function(...) counters$restore <- counters$restore + 1L,
+                                  snapshot = function(...) counters$snapshot <- counters$snapshot + 1L,
+                                  .package = "renv")
+  msgs <- testthat::capture_messages(res <- dsAnalysis::check_project())
+  testthat::expect_equal(counters$compare, 1L)
+  testthat::expect_equal(counters$project, tmp_proj)
+  testthat::expect_equal(counters$restore, 0L)
+  testthat::expect_equal(counters$snapshot, 0L)
+  testthat::expect_equal(length(msgs), 1L)
+  testthat::expect_true(grepl("Used by the project but not recorded in renv.lock: stringr.", msgs[1], fixed = TRUE))
+  testthat::expect_false(any(grepl("All good now", msgs, fixed = TRUE)))
+  testthat::expect_false(any(grepl("Still not in sync", msgs, fixed = TRUE)))
+  testthat::expect_identical(res, sync_bad)
+})
+
+test_that("check_project emits all seven difference messages in a fixed order when every category of difference is present", {
+  tmp_proj <- withr::local_tempdir("renv-all-categories-")
+  writeLines("{}", file.path(tmp_proj, "renv.lock"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  sync_bad <- list(synchronized = FALSE,
+                   recorded = c("dplyr", "jsonlite", "glue"),
+                   used_not_installed = c("dplyr", "dsBaseClient"),
+                   recorded_not_installed = "jsonlite",
+                   used_not_recorded = "stringr",
+                   other_version = "glue",
+                   unexplained = TRUE)
+  testthat::local_mocked_bindings(internal_renv_compare = function(project) sync_bad)
+  msgs <- testthat::capture_messages(res <- dsAnalysis::check_project(fix = "none"))
+  testthat::expect_equal(length(msgs), 7L)
+  testthat::expect_true(grepl("Used by the project but not installed: dplyr, dsBaseClient.", msgs[1], fixed = TRUE))
+  testthat::expect_true(grepl("renv::restore() installs dplyr in the versions recorded in renv.lock.", msgs[2], fixed = TRUE))
+  testthat::expect_true(grepl("dsBaseClient must be installed first: install_dsPackage() for DataSHIELD packages, renv::install() for others.", msgs[3], fixed = TRUE))
+  testthat::expect_true(grepl("Recorded in renv.lock but not installed: jsonlite.", msgs[4], fixed = TRUE))
+  testthat::expect_true(grepl("Used by the project but not recorded in renv.lock: stringr.", msgs[5], fixed = TRUE))
+  testthat::expect_true(grepl("Installed in another version than recorded in renv.lock: glue.", msgs[6], fixed = TRUE))
+  testthat::expect_true(grepl("renv reports other differences", msgs[7], fixed = TRUE))
+  testthat::expect_identical(res, sync_bad)
+})
+
+test_that("check_project lists the used-but-not-installed packages in their own order in both hints, independent of the order recorded in renv.lock", {
+  tmp_proj <- withr::local_tempdir("renv-order-")
+  writeLines("{}", file.path(tmp_proj, "renv.lock"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  sync_bad <- list(synchronized = FALSE,
+                   recorded = c("alpha", "zoo"),
+                   used_not_installed = c("zoo", "alpha", "mid"),
+                   recorded_not_installed = character(0),
+                   used_not_recorded = character(0),
+                   other_version = character(0),
+                   unexplained = FALSE)
+  testthat::local_mocked_bindings(internal_renv_compare = function(project) sync_bad)
+  msgs <- testthat::capture_messages(res <- dsAnalysis::check_project(fix = "none"))
+  testthat::expect_equal(length(msgs), 3L)
+  testthat::expect_true(grepl("Used by the project but not installed: zoo, alpha, mid.", msgs[1], fixed = TRUE))
+  testthat::expect_true(grepl("renv::restore() installs zoo, alpha in the versions recorded in renv.lock.", msgs[2], fixed = TRUE))
+  testthat::expect_true(grepl("mid must be installed first:", msgs[3], fixed = TRUE))
+  testthat::expect_identical(res, sync_bad)
+})
+
+test_that("check_project(fix = \"restore\") reports that the project is still not in sync when the comparison after the restore is still unsynchronized", {
+  tmp_proj <- withr::local_tempdir("renv-restore-failed-")
+  writeLines("{}", file.path(tmp_proj, "renv.lock"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  state <- new.env(parent = emptyenv())
+  state$compare <- 0L
+  state$restore <- 0L
+  state$snapshot <- 0L
+  sync_bad <- list(synchronized = FALSE, recorded = "jsonlite", used_not_installed = character(0),
+                   recorded_not_installed = "jsonlite", used_not_recorded = character(0),
+                   other_version = character(0), unexplained = FALSE)
+  testthat::local_mocked_bindings(internal_renv_compare = function(project) {
+    state$compare <- state$compare + 1L
+    sync_bad
+  })
+  testthat::local_mocked_bindings(restore = function(project, prompt, ...) {
+    state$restore <- state$restore + 1L
+    invisible(TRUE)
+  },
+  snapshot = function(...) state$snapshot <- state$snapshot + 1L,
+  .package = "renv")
+  msgs <- testthat::capture_messages(res <- dsAnalysis::check_project(fix = "restore"))
+  testthat::expect_equal(state$restore, 1L)
+  testthat::expect_equal(state$snapshot, 0L)
+  testthat::expect_equal(state$compare, 2L)
+  testthat::expect_equal(length(msgs), 2L)
+  testthat::expect_true(grepl("Recorded in renv.lock but not installed: jsonlite.", msgs[1], fixed = TRUE))
+  testthat::expect_true(grepl("Still not in sync. Run check_project() again to see what is left.", msgs[2], fixed = TRUE))
+  testthat::expect_identical(res, sync_bad)
+})

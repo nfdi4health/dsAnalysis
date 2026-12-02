@@ -244,3 +244,139 @@ test_that("initMockData writes mock data for two servers whose row counts match 
   testthat::expect_equal(nrow(mock$sim3), nrow(cnsim$real$sim3))
   testthat::expect_false(nrow(mock$sim1) == nrow(mock$sim3))
 })
+
+test_that("initMockData writes mock data for a server whose data frame has only numeric columns and no missing values", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  
+  tmp_proj <- tempfile("mockdata-numonly-")
+  dir.create(file.path(tmp_proj, "utils", "mock_data"), recursive = TRUE)
+  on.exit(unlink(tmp_proj, recursive = TRUE), add = TRUE)
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  
+  #### a table without factors and without NAs: no categorical variables, nothing to blank out
+  set.seed(11)
+  num_only <- data.frame(POS = stats::runif(120, 2, 12), NEG = stats::rnorm(120, 0, 2))
+  
+  logins <- new.env()
+  utils::data("logindata.dslite.cnsim", package = "DSLite", envir = logins)
+  assign("dslite.server",
+         DSLite::newDSLiteServer(tables = list(CNSIM1 = num_only),
+                                 config = DSLite::defaultDSConfiguration(include = "dsBase")),
+         envir = globalenv())
+  on.exit(rm("dslite.server", envir = globalenv()), add = TRUE)
+  conns <- DSI::datashield.login(logins = logins$logindata.dslite.cnsim[1, ], assign = TRUE, symbol = "D")
+  on.exit(DSI::datashield.logout(conns), add = TRUE)
+  mock_path <- dsAnalysis::initMockData(folder_name = "mock-numonly", df = "D", datasources = conns)
+  
+  testthat::expect_equal(basename(fs::dir_ls(mock_path)), "sim1.rda")
+  mock <- new.env()
+  testthat::expect_identical(load(file.path(mock_path, "sim1.rda"), envir = mock), "sim1")
+  testthat::expect_s3_class(mock$sim1, "data.frame")
+  testthat::expect_identical(colnames(mock$sim1), c("POS", "NEG"))
+  testthat::expect_equal(nrow(mock$sim1), 120)
+  testthat::expect_false(any(vapply(mock$sim1, is.factor, TRUE)))
+  testthat::expect_equal(sum(is.na(mock$sim1)), 0)
+})
+
+test_that("initMockData keeps negative values for a server variable whose minimum is negative and writes none for a strictly positive one", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  
+  tmp_proj <- tempfile("mockdata-negvar-")
+  dir.create(file.path(tmp_proj, "utils", "mock_data"), recursive = TRUE)
+  on.exit(unlink(tmp_proj, recursive = TRUE), add = TRUE)
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  
+  set.seed(11)
+  num_only <- data.frame(POS = stats::runif(120, 2, 12), NEG = stats::rnorm(120, 0, 2))
+  
+  logins <- new.env()
+  utils::data("logindata.dslite.cnsim", package = "DSLite", envir = logins)
+  assign("dslite.server",
+         DSLite::newDSLiteServer(tables = list(CNSIM1 = num_only),
+                                 config = DSLite::defaultDSConfiguration(include = "dsBase")),
+         envir = globalenv())
+  on.exit(rm("dslite.server", envir = globalenv()), add = TRUE)
+  conns <- DSI::datashield.login(logins = logins$logindata.dslite.cnsim[1, ], assign = TRUE, symbol = "D")
+  on.exit(DSI::datashield.logout(conns), add = TRUE)
+  mock_path <- dsAnalysis::initMockData(folder_name = "mock-negvar", df = "D", datasources = conns)
+  
+  mock <- new.env()
+  load(file.path(mock_path, "sim1.rda"), envir = mock)
+  
+  #### NEG has negative values on the server, so they are not pushed up to zero
+  testthat::expect_lt(min(mock$sim1$NEG), 0)
+  #### POS is strictly positive on the server, so the mock variable is never negative
+  testthat::expect_true(all(mock$sim1$POS >= 0))
+})
+
+test_that("initMockData reproduces a server numeric variable's mean and standard deviation within a quarter of its standard deviation", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  
+  tmp_proj <- tempfile("mockdata-moments-")
+  dir.create(file.path(tmp_proj, "utils", "mock_data"), recursive = TRUE)
+  on.exit(unlink(tmp_proj, recursive = TRUE), add = TRUE)
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  
+  set.seed(11)
+  num_only <- data.frame(POS = stats::runif(120, 2, 12), NEG = stats::rnorm(120, 0, 2))
+  
+  logins <- new.env()
+  utils::data("logindata.dslite.cnsim", package = "DSLite", envir = logins)
+  assign("dslite.server",
+         DSLite::newDSLiteServer(tables = list(CNSIM1 = num_only),
+                                 config = DSLite::defaultDSConfiguration(include = "dsBase")),
+         envir = globalenv())
+  on.exit(rm("dslite.server", envir = globalenv()), add = TRUE)
+  conns <- DSI::datashield.login(logins = logins$logindata.dslite.cnsim[1, ], assign = TRUE, symbol = "D")
+  on.exit(DSI::datashield.logout(conns), add = TRUE)
+  mock_path <- dsAnalysis::initMockData(folder_name = "mock-moments", df = "D", datasources = conns)
+  
+  mock <- new.env()
+  load(file.path(mock_path, "sim1.rda"), envir = mock)
+  
+  real_sd <- stats::sd(num_only$POS)
+  testthat::expect_lt(abs(mean(mock$sim1$POS) - mean(num_only$POS)), 0.25 * real_sd)
+  testthat::expect_lt(abs(stats::sd(mock$sim1$POS) - real_sd), 0.25 * real_sd)
+})
+
+test_that("initMockData writes identical mock data for two runs started from the same random seed", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  set.seed(4321)
+  path1 <- dsAnalysis::initMockData(folder_name = "mock-seed-1", df = "D", datasources = cnsim$conns)
+  set.seed(4321)
+  path2 <- dsAnalysis::initMockData(folder_name = "mock-seed-2", df = "D", datasources = cnsim$conns)
+  
+  first <- new.env()
+  second <- new.env()
+  for (server in c("sim1", "sim2", "sim3")){
+    load(file.path(path1, paste0(server, ".rda")), envir = first)
+    load(file.path(path2, paste0(server, ".rda")), envir = second)
+  }
+  
+  testthat::expect_equal(nrow(first$sim1), nrow(cnsim$real$sim1))
+  testthat::expect_identical(first$sim1, second$sim1)
+  testthat::expect_identical(first$sim2, second$sim2)
+  testthat::expect_identical(first$sim3, second$sim3)
+})
+
+test_that("initMockData uses the connections found in the global environment when datasources is NULL and assigns no server objects there", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  assign("conns", cnsim$conns, envir = globalenv())
+  on.exit(rm("conns", envir = globalenv()), add = TRUE)
+  mock_path <- dsAnalysis::initMockData(folder_name = "mock-find")
+  
+  testthat::expect_equal(mock_path, file.path(cnsim$project, "utils/mock_data", "mock-find"))
+  testthat::expect_setequal(basename(fs::dir_ls(mock_path)), c("sim1.rda", "sim2.rda", "sim3.rda"))
+  
+  #### the data frames are built inside the function, not left behind in the global environment
+  testthat::expect_false(exists("sim1", envir = globalenv(), inherits = FALSE))
+  testthat::expect_false(exists("sim2", envir = globalenv(), inherits = FALSE))
+  testthat::expect_false(exists("sim3", envir = globalenv(), inherits = FALSE))
+})

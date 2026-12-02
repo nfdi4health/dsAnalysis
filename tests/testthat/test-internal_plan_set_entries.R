@@ -88,3 +88,69 @@ test_that("internal_plan_set_entries writes an empty studies list for no studies
   testthat::expect_equal(out, c("symbol: D", "studies: []",
     "packages: {dsBase: \"6.3.5\"}"))
 })
+
+test_that("internal_plan_set_entries appends the missing studies entry at the end and inserts the study-specific block after an existing packages entry", {
+  lines <- c("symbol: D", "packages: {dsBase: \"1.0.0\"}", "steps: []")
+  out <- internal_plan_set_entries(lines, entries)
+  testthat::expect_equal(out, c("symbol: D",
+    "packages: {dsBase: \"6.3.5\", dsSurvival: \"2.1.0\"}",
+    "study-specific-packages:", "  study3: {dsBase: \"6.3.2\"}",
+    "steps: []",
+    "studies: [study1, study2, study3]"))
+  testthat::expect_length(out, 6)
+})
+
+test_that("internal_plan_set_entries keeps the file's own order when packages comes before studies and puts the study-specific block right after packages", {
+  lines <- c("packages: {dsBase: \"1.0.0\"}", "studies: [old]", "steps: []")
+  out <- internal_plan_set_entries(lines, entries)
+  testthat::expect_equal(out, c("packages: {dsBase: \"6.3.5\", dsSurvival: \"2.1.0\"}",
+    "study-specific-packages:", "  study3: {dsBase: \"6.3.2\"}",
+    "studies: [study1, study2, study3]",
+    "steps: []"))
+})
+
+test_that("internal_plan_set_entries replaces a studies block whose list items start in column 1", {
+  lines <- c("studies:", "- study1", "- study2", "steps: []")
+  out <- internal_plan_set_entries(lines, entries)
+  testthat::expect_equal(out, c("studies: [study1, study2, study3]",
+    "packages: {dsBase: \"6.3.5\", dsSurvival: \"2.1.0\"}",
+    "study-specific-packages:", "  study3: {dsBase: \"6.3.2\"}",
+    "steps: []"))
+  testthat::expect_length(out, 5)
+})
+
+test_that("internal_plan_set_entries ends the studies block at a comment line in column 1 and keeps that comment", {
+  lines <- c("studies:", "  - server: a", "# a comment", "steps: []")
+  out <- internal_plan_set_entries(lines, entries)
+  testthat::expect_equal(out, c("studies: [study1, study2, study3]",
+    "packages: {dsBase: \"6.3.5\", dsSurvival: \"2.1.0\"}",
+    "study-specific-packages:", "  study3: {dsBase: \"6.3.2\"}",
+    "# a comment", "steps: []"))
+})
+
+test_that("internal_plan_set_entries inserts the packages entry before the blank line that ends the file", {
+  lines <- c("studies:", "  - server: a", "")
+  same <- list(studies = "a", packages = list(dsBase = "6.3.5"), specific = list())
+  out <- internal_plan_set_entries(lines, same)
+  testthat::expect_equal(out, c("studies: [a]", "packages: {dsBase: \"6.3.5\"}", ""))
+})
+
+test_that("internal_plan_set_entries leaves an already up-to-date plan unchanged and is idempotent", {
+  lines <- c("symbol: D", "studies: [study1, study2, study3]",
+             "packages: {dsBase: \"6.3.5\", dsSurvival: \"2.1.0\"}",
+             "study-specific-packages:", "  study3: {dsBase: \"6.3.2\"}",
+             "steps: []")
+  out <- internal_plan_set_entries(lines, entries)
+  testthat::expect_equal(out, lines)
+  testthat::expect_equal(internal_plan_set_entries(out, entries), lines)
+})
+
+test_that("internal_plan_set_entries writes the same flow entries when packages are given as named character vectors", {
+  vectors <- list(studies = "s1",
+                  packages = c(dsBase = "6.3.5", dsSurvival = "2.1.0"),
+                  specific = list(s1 = c(dsBase = "6.3.2")))
+  out <- internal_plan_set_entries(character(0), vectors)
+  testthat::expect_equal(out, c("studies: [s1]",
+    "packages: {dsBase: \"6.3.5\", dsSurvival: \"2.1.0\"}",
+    "study-specific-packages:", "  s1: {dsBase: \"6.3.2\"}"))
+})

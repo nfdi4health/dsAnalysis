@@ -61,3 +61,72 @@ test_that("internal_dependencies_dsPackages returns no rows and a NULL block for
   testthat::expect_identical(names(res), c("server", "client"))
   testthat::expect_null(attr(res, "block"))
 })
+
+test_that("internal_dependencies_dsPackages attaches the two exact marker strings as the named markers attribute", {
+  codelines <- c("#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage)", "library(dsBase); library(dsBaseClient)", "#### DataSHIELD packages end")
+  res <- dsAnalysis:::internal_dependencies_dsPackages(codelines)
+  testthat::expect_identical(attr(res, "markers"),
+                             c(start = "#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage)",
+                               end = "#### DataSHIELD packages end"))
+})
+
+test_that("internal_dependencies_dsPackages returns no rows and a NULL block when the start marker is present but the end marker is missing", {
+  codelines <- c("#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage)", "library(dsBase); library(dsBaseClient)")
+  res <- dsAnalysis:::internal_dependencies_dsPackages(codelines)
+  testthat::expect_equal(nrow(res), 0L)
+  testthat::expect_identical(names(res), c("server", "client"))
+  testthat::expect_null(attr(res, "block"))
+})
+
+test_that("internal_dependencies_dsPackages returns one row per library line inside the block, in file order, skipping blank lines", {
+  codelines <- c("#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage)",
+                 "library(dsBase); library(dsBaseClient)",
+                 "",
+                 "library(dsSurvival); library(dsSurvivalClient)",
+                 "#### DataSHIELD packages end")
+  res <- dsAnalysis:::internal_dependencies_dsPackages(codelines)
+  testthat::expect_equal(nrow(res), 2L)
+  testthat::expect_identical(res$server, c("dsBase", "dsSurvival"))
+  testthat::expect_identical(res$client, c("dsBaseClient", "dsSurvivalClient"))
+  testthat::expect_identical(attr(res, "block"), c(1L, 5L))
+})
+
+test_that("internal_dependencies_dsPackages keeps only the first two library calls of a line and ignores a third one", {
+  codelines <- c("#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage)",
+                 "library(dsBase); library(dsBaseClient); library(dsExtra)",
+                 "#### DataSHIELD packages end")
+  res <- dsAnalysis:::internal_dependencies_dsPackages(codelines)
+  testthat::expect_equal(nrow(res), 1L)
+  testthat::expect_identical(res$server, "dsBase")
+  testthat::expect_identical(res$client, "dsBaseClient")
+  testthat::expect_false("dsExtra" %in% c(res$server, res$client))
+})
+
+test_that("internal_dependencies_dsPackages returns the package names with the inner whitespace of library() unchanged", {
+  codelines <- c("#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage)",
+                 "library( dsBase ); library(dsBaseClient )",
+                 "#### DataSHIELD packages end")
+  res <- dsAnalysis:::internal_dependencies_dsPackages(codelines)
+  testthat::expect_equal(nrow(res), 1L)
+  testthat::expect_identical(res$server, " dsBase ")
+  testthat::expect_identical(res$client, "dsBaseClient ")
+})
+
+test_that("internal_dependencies_dsPackages does not recognise a marker line with trailing whitespace and returns no rows and a NULL block", {
+  codelines <- c("#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage) ",
+                 "library(dsBase); library(dsBaseClient)",
+                 "#### DataSHIELD packages end")
+  res <- dsAnalysis:::internal_dependencies_dsPackages(codelines)
+  testthat::expect_equal(nrow(res), 0L)
+  testthat::expect_null(attr(res, "block"))
+})
+
+test_that("internal_dependencies_dsPackages considers only the first end marker, returning no rows and a NULL block when one end marker precedes the start marker and another follows it", {
+  codelines <- c("#### DataSHIELD packages end",
+                 "#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage)",
+                 "library(dsBase); library(dsBaseClient)",
+                 "#### DataSHIELD packages end")
+  res <- dsAnalysis:::internal_dependencies_dsPackages(codelines)
+  testthat::expect_equal(nrow(res), 0L)
+  testthat::expect_null(attr(res, "block"))
+})

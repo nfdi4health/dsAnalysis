@@ -84,3 +84,112 @@ test_that("internal_variables_yaml drops trailing zeros of a single-value range 
   testthat::expect_identical(res[5], "    range: [18, 100]")
   testthat::expect_identical(yaml::yaml.load(paste(res, collapse = "\n"))$variables[[1]]$range, c(18L, 100L))
 })
+
+test_that("internal_variables_yaml writes one block per variable and keeps their order for two variables", {
+  v <- list(list(name = "GENDER", label = "Sex", type = "factor",
+                 categories = list(`0` = "female", `1` = "male"),
+                 studies = "sim1"),
+            list(name = "LAB_TSC", type = "numeric",
+                 range = c(1.5, 12), studies = c("sim1", "sim2")))
+  res <- dsAnalysis:::internal_variables_yaml(v)
+  testthat::expect_identical(res, c("variables:",
+                                    "  - name: \"GENDER\"",
+                                    "    label: \"Sex\"",
+                                    "    type: factor",
+                                    "    categories:",
+                                    "      \"0\": \"female\"",
+                                    "      \"1\": \"male\"",
+                                    "    studies: [\"sim1\"]",
+                                    "  - name: \"LAB_TSC\"",
+                                    "    label: \"\"",
+                                    "    type: numeric",
+                                    "    range: [1.5, 12]",
+                                    "    studies: [\"sim1\", \"sim2\"]"))
+  parsed <- yaml::yaml.load(paste(res, collapse = "\n"))$variables
+  testthat::expect_length(parsed, 2L)
+  testthat::expect_identical(vapply(parsed, function(x) x$name, character(1)),
+                             c("GENDER", "LAB_TSC"))
+})
+
+test_that("internal_variables_yaml indents every line of a multi-line extra field by four spaces", {
+  v <- list(list(name = "X", label = "L", type = "numeric", studies = "sim1",
+                 provenance = list(source = "registry", version = "v2")))
+  res <- dsAnalysis:::internal_variables_yaml(v)
+  testthat::expect_length(res, 8L)
+  testthat::expect_identical(res[6:8], c("    provenance:",
+                                         "      source: registry",
+                                         "      version: v2"))
+  parsed <- yaml::yaml.load(paste(res, collapse = "\n"))$variables[[1]]
+  testthat::expect_identical(parsed$provenance, list(source = "registry", version = "v2"))
+})
+
+test_that("internal_variables_yaml writes an extra field that is a character vector as a block sequence that round-trips", {
+  v <- list(list(name = "X", type = "numeric", studies = "sim1",
+                 tags = c("a", "b")))
+  res <- dsAnalysis:::internal_variables_yaml(v)
+  testthat::expect_length(res, 8L)
+  testthat::expect_identical(res[5:8], c("    studies: [\"sim1\"]",
+                                         "    tags:",
+                                         "    - a",
+                                         "    - b"))
+  parsed <- yaml::yaml.load(paste(res, collapse = "\n"))$variables[[1]]
+  testthat::expect_identical(parsed$tags, c("a", "b"))
+})
+
+test_that("internal_variables_yaml writes an empty flow list for studies when studies is NULL", {
+  v <- list(list(name = "X", type = "numeric", studies = NULL))
+  res <- dsAnalysis:::internal_variables_yaml(v)
+  testthat::expect_length(res, 5L)
+  testthat::expect_identical(res[5], "    studies: []")
+  parsed <- yaml::yaml.load(paste(res, collapse = "\n"))$variables[[1]]
+  testthat::expect_length(parsed$studies, 0L)
+})
+
+test_that("internal_variables_yaml writes an extra field after studies even when it comes first in the variable list", {
+  v <- list(list(source = "registry", name = "X", type = "numeric", studies = "sim1"))
+  res <- dsAnalysis:::internal_variables_yaml(v)
+  testthat::expect_identical(res, c("variables:",
+                                    "  - name: \"X\"",
+                                    "    label: \"\"",
+                                    "    type: numeric",
+                                    "    studies: [\"sim1\"]",
+                                    "    source: registry"))
+})
+
+test_that("internal_variables_yaml writes categories given as a named character vector as a quoted block", {
+  v <- list(list(name = "GENDER", type = "factor",
+                 categories = c(`1` = "male", `2` = "female"),
+                 studies = "sim1"))
+  res <- dsAnalysis:::internal_variables_yaml(v)
+  testthat::expect_length(res, 8L)
+  testthat::expect_identical(res[5:7], c("    categories:",
+                                         "      \"1\": \"male\"",
+                                         "      \"2\": \"female\""))
+  parsed <- yaml::yaml.load(paste(res, collapse = "\n"))$variables[[1]]
+  testthat::expect_identical(parsed$categories, list(`1` = "male", `2` = "female"))
+})
+
+test_that("internal_variables_yaml coerces a numeric name, label and missing code to quoted strings", {
+  v <- list(list(name = 42, label = 7.5, type = "numeric",
+                 missing_codes = -99, studies = "sim1"))
+  res <- dsAnalysis:::internal_variables_yaml(v)
+  testthat::expect_length(res, 6L)
+  testthat::expect_identical(res[2], "  - name: \"42\"")
+  testthat::expect_identical(res[3], "    label: \"7.5\"")
+  testthat::expect_identical(res[5], "    missing_codes: [\"-99\"]")
+})
+
+test_that("internal_variables_yaml emits all known fields in a fixed order that round-trips through yaml.load", {
+  v <- list(list(name = "GENDER", label = "Sex", type = "factor",
+                 categories = list(`0` = "female"), missing_codes = -99,
+                 range = c(0, 1), studies = c("sim1", "sim2", "sim3")))
+  res <- dsAnalysis:::internal_variables_yaml(v)
+  testthat::expect_length(res, 9L)
+  parsed <- yaml::yaml.load(paste(res, collapse = "\n"))$variables[[1]]
+  testthat::expect_identical(names(parsed), c("name", "label", "type", "categories",
+                                              "missing_codes", "range", "studies"))
+  testthat::expect_identical(parsed$categories, list(`0` = "female"))
+  testthat::expect_identical(parsed$missing_codes, "-99")
+  testthat::expect_identical(parsed$range, c(0L, 1L))
+  testthat::expect_identical(parsed$studies, c("sim1", "sim2", "sim3"))
+})

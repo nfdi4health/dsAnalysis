@@ -28,3 +28,21 @@ test_that("internal_confirm returns FALSE when askYesNo returns NULL or a non-lo
   testthat::local_mocked_bindings(askYesNo = function(msg, ...) NULL, .package = "utils")
   testthat::expect_identical(dsAnalysis:::internal_confirm("Use the home directory?", ask = TRUE), FALSE)
 })
+
+test_that("internal_confirm defaults ask to interactive() and so returns FALSE when called without ask in the test session", {
+  testthat::expect_identical(deparse(formals(dsAnalysis:::internal_confirm)$ask), "interactive()")
+  testthat::expect_false(dsAnalysis:::internal_confirm("Use the home directory?"))
+})
+
+test_that("internal_confirm returns FALSE for every ask value that is not exactly TRUE (NA, NULL, \"TRUE\", 1L, c(TRUE, TRUE))", {
+  testthat::expect_identical(dsAnalysis:::internal_confirm("Use the home directory?", ask = NA), FALSE)
+  testthat::expect_identical(dsAnalysis:::internal_confirm("Use the home directory?", ask = NULL), FALSE)
+  testthat::expect_identical(dsAnalysis:::internal_confirm("Use the home directory?", ask = "TRUE"), FALSE)
+  testthat::expect_identical(dsAnalysis:::internal_confirm("Use the home directory?", ask = 1L), FALSE)
+  testthat::expect_identical(dsAnalysis:::internal_confirm("Use the home directory?", ask = c(TRUE, TRUE)), FALSE)
+})
+
+test_that("internal_confirm never evaluates the question when ask is FALSE and returns FALSE", {
+  testthat::expect_identical(dsAnalysis:::internal_confirm(stop("the question must not be evaluated"), ask = FALSE), FALSE)
+  testthat::expect_identical(dsAnalysis:::internal_confirm(ask = FALSE), FALSE)
+})

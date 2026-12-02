@@ -210,3 +210,120 @@ test_that("list_dsPackages treats the search string as a fixed, not regular expr
   testthat::expect_message(res <- dsAnalysis::list_dsPackages(search = "d.s"), "1 DataSHIELD package")
   testthat::expect_equal(res$package, "dsA")
 })
+
+test_that("list_dsPackages labels a catalogue entry with no input section as status 'unknown' with an empty description but keeps its repo version", {
+  fake_catalogue <- list(
+    dsA = list(repo = list(Version = "1.2.3")),
+    dsB = list(input = list(status = "production", description = "b"), repo = list(Version = "2"))
+  )
+  testthat::local_mocked_bindings(
+    internal_ds_catalogue = function(refresh = FALSE) fake_catalogue,
+    internal_catalogue_client = function(name, catalogue) NA_character_,
+    internal_catalogue_source = function(entry) list(cran = FALSE, repo = NA_character_)
+  )
+  testthat::expect_message(res <- dsAnalysis::list_dsPackages(), "2 DataSHIELD package")
+  testthat::expect_equal(res$package, c("dsA", "dsB"))
+  testthat::expect_equal(unname(res$status), c("unknown", "production"))
+  testthat::expect_equal(unname(res$description), c("", "b"))
+  testthat::expect_equal(unname(res$github_version), c("1.2.3", "2"))
+})
+
+test_that("list_dsPackages keeps a package whose named client is not itself a catalogue entry and still fills the client column", {
+  fake_catalogue <- list(
+    dsA = list(input = list(status = "production", description = "a", client = "dsAClient"), repo = list(Version = "1")),
+    dsB = list(input = list(status = "production", description = "b"), repo = list(Version = "2"))
+  )
+  testthat::local_mocked_bindings(
+    internal_ds_catalogue = function(refresh = FALSE) fake_catalogue,
+    internal_catalogue_client = function(name, catalogue) {
+      cl <- catalogue[[name]]$input$client
+      if (is.null(cl)) NA_character_ else cl
+    },
+    internal_catalogue_source = function(entry) list(cran = FALSE, repo = NA_character_)
+  )
+  testthat::expect_message(res <- dsAnalysis::list_dsPackages(), "2 DataSHIELD package")
+  testthat::expect_equal(nrow(res), 2L)
+  testthat::expect_equal(res$package, c("dsA", "dsB"))
+  testthat::expect_equal(unname(res$client), c("dsAClient", ""))
+})
+
+test_that("list_dsPackages returns a zero-row tibble with all six columns and the 'No DataSHIELD packages found' message when the status filter matches nothing", {
+  fake_catalogue <- list(
+    dsA = list(input = list(status = "production", description = "a"), repo = list(Version = "1")),
+    dsB = list(input = list(status = "development", description = "b"), repo = list(Version = "2"))
+  )
+  testthat::local_mocked_bindings(
+    internal_ds_catalogue = function(refresh = FALSE) fake_catalogue,
+    internal_catalogue_client = function(name, catalogue) NA_character_,
+    internal_catalogue_source = function(entry) list(cran = FALSE, repo = NA_character_)
+  )
+  testthat::expect_message(res <- dsAnalysis::list_dsPackages(status = "retired"),
+                           "No DataSHIELD packages found")
+  testthat::expect_s3_class(res, "tbl_df")
+  testthat::expect_equal(nrow(res), 0L)
+  testthat::expect_equal(names(res), c("package", "client", "status", "github_version", "source", "description"))
+})
+
+test_that("list_dsPackages returns every package when search is the empty string", {
+  fake_catalogue <- list(
+    dsA = list(input = list(status = "production", description = "a"), repo = list(Version = "1")),
+    dsB = list(input = list(status = "development", description = "b"), repo = list(Version = "2"))
+  )
+  testthat::local_mocked_bindings(
+    internal_ds_catalogue = function(refresh = FALSE) fake_catalogue,
+    internal_catalogue_client = function(name, catalogue) NA_character_,
+    internal_catalogue_source = function(entry) list(cran = FALSE, repo = NA_character_)
+  )
+  testthat::expect_message(res <- dsAnalysis::list_dsPackages(search = ""), "2 DataSHIELD package")
+  testthat::expect_equal(res$package, c("dsA", "dsB"))
+  testthat::expect_equal(nrow(res), 2L)
+})
+
+test_that("list_dsPackages calls internal_ds_catalogue with refresh = FALSE when refresh is not given", {
+  seen <- NULL
+  testthat::local_mocked_bindings(
+    internal_ds_catalogue = function(refresh = FALSE) { seen <<- refresh; NULL }
+  )
+  res <- dsAnalysis::list_dsPackages()
+  testthat::expect_identical(seen, FALSE)
+  testthat::expect_equal(nrow(res), 0L)
+})
+
+test_that("list_dsPackages names the alphabetically first package of the status-filtered result, not of the whole catalogue, in the install hint", {
+  fake_catalogue <- list(
+    dsZeta = list(input = list(status = "production", description = "z"), repo = list(Version = "1")),
+    dsAlpha = list(input = list(status = "development", description = "a"), repo = list(Version = "2")),
+    dsMid = list(input = list(status = "production", description = "m"), repo = list(Version = "3"))
+  )
+  testthat::local_mocked_bindings(
+    internal_ds_catalogue = function(refresh = FALSE) fake_catalogue,
+    internal_catalogue_client = function(name, catalogue) NA_character_,
+    internal_catalogue_source = function(entry) list(cran = FALSE, repo = NA_character_)
+  )
+  testthat::expect_message(res <- dsAnalysis::list_dsPackages(status = "production"),
+                           'install_dsPackage("dsMid")', fixed = TRUE)
+  testthat::expect_equal(res$package, c("dsMid", "dsZeta"))
+})
+
+test_that("list_dsPackages does not search the description of a dropped client package", {
+  fake_catalogue <- list(
+    dsOmics = list(input = list(status = "production", description = "genomics", client = "dsOmicsClient"),
+                   repo = list(Version = "1")),
+    dsOmicsClient = list(input = list(status = "production", description = "client side helpers"),
+                         repo = list(Version = "1")),
+    dsSurvival = list(input = list(status = "production", description = "cox models"), repo = list(Version = "2"))
+  )
+  testthat::local_mocked_bindings(
+    internal_ds_catalogue = function(refresh = FALSE) fake_catalogue,
+    internal_catalogue_client = function(name, catalogue) {
+      cl <- catalogue[[name]]$input$client
+      if (is.null(cl)) NA_character_ else cl
+    },
+    internal_catalogue_source = function(entry) list(cran = FALSE, repo = NA_character_)
+  )
+  testthat::expect_message(res <- dsAnalysis::list_dsPackages(search = "client side helpers"),
+                           "No DataSHIELD packages found")
+  testthat::expect_equal(nrow(res), 0L)
+  testthat::expect_message(all_pkgs <- dsAnalysis::list_dsPackages(), "2 DataSHIELD package")
+  testthat::expect_equal(all_pkgs$package, c("dsOmics", "dsSurvival"))
+})

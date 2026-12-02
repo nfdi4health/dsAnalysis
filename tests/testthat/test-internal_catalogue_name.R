@@ -30,3 +30,38 @@ test_that("internal_catalogue_name returns NA_character_ for NA and for an empty
   testthat::expect_identical(dsAnalysis:::internal_catalogue_name(NA_character_, catalogue), NA_character_)
   testthat::expect_identical(dsAnalysis:::internal_catalogue_name("", catalogue), NA_character_)
 })
+
+test_that("internal_catalogue_name does not match a catalogue name by prefix or with surrounding whitespace", {
+  catalogue <- list(dsBase = list(input = list(cran_link = "")), dsBaseClient = list(input = list(cran_link = "")))
+  testthat::expect_identical(dsAnalysis:::internal_catalogue_name("dsBas", catalogue), NA_character_)
+  testthat::expect_identical(dsAnalysis:::internal_catalogue_name("dsBaseClientExtra", catalogue), NA_character_)
+  testthat::expect_identical(dsAnalysis:::internal_catalogue_name(" dsBase", catalogue), NA_character_)
+  testthat::expect_identical(dsAnalysis:::internal_catalogue_name("dsBase ", catalogue), NA_character_)
+})
+
+test_that("internal_catalogue_name returns NA_character_ when the catalogue list has no names", {
+  catalogue <- list(list(input = list(cran_link = "")), list(input = list(cran_link = "")))
+  testthat::expect_null(names(catalogue))
+  res <- dsAnalysis:::internal_catalogue_name("dsBase", catalogue)
+  testthat::expect_identical(res, NA_character_)
+  testthat::expect_length(res, 1L)
+})
+
+test_that("internal_catalogue_name takes the names of a named atomic catalogue vector and keeps their spelling", {
+  catalogue <- c(dsBase = "link1", dsSurvival = "link2")
+  testthat::expect_identical(dsAnalysis:::internal_catalogue_name("DSBASE", catalogue), "dsBase")
+  testthat::expect_identical(dsAnalysis:::internal_catalogue_name("dssurvival", catalogue), "dsSurvival")
+  testthat::expect_identical(dsAnalysis:::internal_catalogue_name("dsBaseClient", catalogue), NA_character_)
+})
+
+test_that("internal_catalogue_name errors on a package argument of length two", {
+  catalogue <- list(dsBase = list(input = list(cran_link = "")), dsBaseClient = list(input = list(cran_link = "")))
+  testthat::expect_error(dsAnalysis:::internal_catalogue_name(c("dsBase", "dsBaseClient"), catalogue),
+                         "condition has length")
+})
+
+test_that("internal_catalogue_name errors on a package argument of length zero", {
+  catalogue <- list(dsBase = list(input = list(cran_link = "")))
+  testthat::expect_error(dsAnalysis:::internal_catalogue_name(character(0), catalogue),
+                         "argument is of length zero")
+})

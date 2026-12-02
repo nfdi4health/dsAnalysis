@@ -204,3 +204,72 @@ test_that("add_dsPackage keeps resourcer out of the DSLite setup and adds the ot
   testthat::expect_true("library(dsSurvivalClient)" %in% after)
   testthat::expect_false(any(grepl("resourcer", after)))
 })
+
+test_that("add_dsPackage adds only the not-yet-included package when the call mixes an included and a new package", {
+  tmp_proj <- withr::local_tempdir("dslite-partial-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  writeLines("library(here)", con = file.path(tmp_proj, "dependencies.R"))
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  before <- readLines(setup_file)
+  testthat::expect_message(added <- dsAnalysis::add_dsPackage(dsPackage = c("dsBase", "dsSurvival")),
+                           "The DataSHIELD package dsBase is already included in the DSLite Setup\\.")
+  testthat::expect_identical(added, "dsSurvival")
+  
+  after <- readLines(setup_file)
+  testthat::expect_identical(internal_dslite_included_packages(after), c("dsBase", "dsSurvival"))
+  testthat::expect_true("library(dsSurvivalClient)" %in% after)
+  
+  #### the client of the already included package is not added a second time
+  testthat::expect_equal(sum(after == "library(dsBaseClient)"), sum(before == "library(dsBaseClient)"))
+  
+  deps_after <- readLines(file.path(tmp_proj, "dependencies.R"))
+  testthat::expect_true("library(dsSurvival); library(dsSurvivalClient)" %in% deps_after)
+  testthat::expect_false(any(grepl("dsBase", deps_after, fixed = TRUE)))
+})
+
+test_that("add_dsPackage called twice with the same package leaves the DSLite setup and dependencies.R unchanged the second time", {
+  tmp_proj <- withr::local_tempdir("dslite-twice-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  dependencies_file <- file.path(tmp_proj, "dependencies.R")
+  writeLines("library(here)", con = dependencies_file)
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  testthat::expect_identical(dsAnalysis::add_dsPackage(dsPackage = "dsSurvival"), "dsSurvival")
+  setup_first <- readLines(setup_file)
+  deps_first <- readLines(dependencies_file)
+  
+  testthat::expect_message(second <- dsAnalysis::add_dsPackage(dsPackage = "dsSurvival"),
+                           "The DataSHIELD package dsSurvival is already included in the DSLite Setup\\.")
+  testthat::expect_null(second)
+  
+  testthat::expect_identical(readLines(setup_file), setup_first)
+  testthat::expect_identical(readLines(dependencies_file), deps_first)
+  testthat::expect_equal(sum(setup_first == "library(dsSurvivalClient)"), 1)
+  testthat::expect_identical(internal_dslite_included_packages(setup_first), c("dsBase", "dsSurvival"))
+  testthat::expect_equal(sum(deps_first == "library(dsSurvival); library(dsSurvivalClient)"), 1)
+})
+
+test_that("two successive add_dsPackage calls accumulate both packages in dependencies.R inside a single marker block", {
+  tmp_proj <- withr::local_tempdir("dslite-accumulate-")
+  dir.create(file.path(tmp_proj, "utils", "setup"), recursive = TRUE)
+  setup_file <- file.path(tmp_proj, "utils", "setup", "01_DSLite_Setup.R")
+  file.copy(from = internal_find_script("dslite/01_DSLite_Setup.R"), to = setup_file)
+  dependencies_file <- file.path(tmp_proj, "dependencies.R")
+  writeLines(c("library(here)", "library(DSI)"), con = dependencies_file)
+  testthat::local_mocked_bindings(here = function(...) file.path(tmp_proj, ...), .package = "here")
+  dsAnalysis::add_dsPackage(dsPackage = "dsSurvival")
+  dsAnalysis::add_dsPackage(dsPackage = "dsMediation")
+  
+  deps_after <- readLines(dependencies_file)
+  testthat::expect_true(all(c("library(dsSurvival); library(dsSurvivalClient)",
+                              "library(dsMediation); library(dsMediationClient)") %in% deps_after))
+  testthat::expect_true(all(c("library(here)", "library(DSI)") %in% deps_after))
+  testthat::expect_equal(sum(deps_after == "#### DataSHIELD packages (managed by add_dsPackage and remove_dsPackage)"), 1)
+  testthat::expect_equal(sum(deps_after == "#### DataSHIELD packages end"), 1)
+  
+  testthat::expect_identical(internal_dslite_included_packages(readLines(setup_file)),
+                             c("dsBase", "dsSurvival", "dsMediation"))
+})

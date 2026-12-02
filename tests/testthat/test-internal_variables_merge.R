@@ -109,3 +109,93 @@ test_that("internal_variables_merge returns variables in the order of new and pr
   testthat::expect_identical(res$variables[[3]]$label, "c label")
   testthat::expect_identical(res$dropped, character(0))
 })
+
+test_that("internal_variables_merge returns an empty variables list and all earlier names as dropped when new is empty", {
+  new <- list()
+  old <- list(list(name = "GENDER", label = "Sex"), list(name = "LAB_TSC", label = "Cholesterol"))
+  res <- dsAnalysis:::internal_variables_merge(new, old)
+  testthat::expect_identical(res$variables, list())
+  testthat::expect_identical(res$dropped, c("GENDER", "LAB_TSC"))
+})
+
+test_that("internal_variables_merge overwrites a filled new label with the filled earlier label", {
+  new <- list(list(name = "LAB_TSC", label = "Cholesterol (new)", type = "numeric"))
+  old <- list(list(name = "LAB_TSC", label = "Total serum cholesterol", type = "numeric"))
+  res <- dsAnalysis:::internal_variables_merge(new, old)
+  testthat::expect_identical(res$variables[[1]]$label, "Total serum cholesterol")
+  testthat::expect_identical(res$dropped, character(0))
+})
+
+test_that("internal_variables_merge keeps the new categories unchanged when the earlier categories are not a list", {
+  new <- list(list(name = "GENDER", label = "", type = "factor",
+                   categories = list(`0` = "", `1` = "code 1")))
+  old <- list(list(name = "GENDER", label = "Sex",
+                   categories = c(`0` = "female", `1` = "male")))
+  res <- dsAnalysis:::internal_variables_merge(new, old)
+  v <- res$variables[[1]]
+  testthat::expect_identical(v$categories, list(`0` = "", `1` = "code 1"))
+  testthat::expect_identical(v$label, "Sex")
+  testthat::expect_identical(names(v), c("name", "label", "type", "categories"))
+})
+
+test_that("internal_variables_merge does not copy earlier categories into a new entry that has none", {
+  new <- list(list(name = "GENDER", label = "", type = "factor"))
+  old <- list(list(name = "GENDER", label = "Sex",
+                   categories = list(`0` = "female", `1` = "male")))
+  res <- dsAnalysis:::internal_variables_merge(new, old)
+  v <- res$variables[[1]]
+  testthat::expect_null(v$categories)
+  testthat::expect_identical(names(v), c("name", "label", "type"))
+  testthat::expect_identical(v$label, "Sex")
+  testthat::expect_identical(res$dropped, character(0))
+})
+
+test_that("internal_variables_merge takes the first of several earlier entries with the same name and reports each dropped name once", {
+  new <- list(list(name = "LAB_TSC", label = ""))
+  old <- list(list(name = "LAB_TSC", label = "first"),
+              list(name = "LAB_TSC", label = "second"),
+              list(name = "GONE", label = "x"),
+              list(name = "GONE", label = "y"))
+  res <- dsAnalysis:::internal_variables_merge(new, old)
+  testthat::expect_length(res$variables, 1L)
+  testthat::expect_identical(res$variables[[1]]$label, "first")
+  testthat::expect_identical(res$dropped, "GONE")
+})
+
+test_that("internal_variables_merge gives both new entries with the same name the earlier label and reports nothing as dropped", {
+  new <- list(list(name = "LAB_TSC", label = "", type = "numeric"),
+              list(name = "LAB_TSC", label = "", type = "character"))
+  old <- list(list(name = "LAB_TSC", label = "Cholesterol"))
+  res <- dsAnalysis:::internal_variables_merge(new, old)
+  testthat::expect_length(res$variables, 2L)
+  testthat::expect_identical(res$variables[[1]]$label, "Cholesterol")
+  testthat::expect_identical(res$variables[[2]]$label, "Cholesterol")
+  testthat::expect_identical(res$variables[[2]]$type, "character")
+  testthat::expect_identical(res$dropped, character(0))
+})
+
+test_that("internal_variables_merge fails with a length-1 error when a new entry has no name and old is not empty", {
+  new <- list(list(label = "no name", type = "numeric"))
+  old <- list(list(name = "LAB_TSC", label = "Cholesterol"))
+  testthat::expect_error(dsAnalysis:::internal_variables_merge(new, old), "length 1")
+})
+
+test_that("internal_variables_merge matches an earlier numeric name against the new character name and keeps the new name", {
+  new <- list(list(name = "1", label = "", type = "factor"))
+  old <- list(list(name = 1, label = "first code"))
+  res <- dsAnalysis:::internal_variables_merge(new, old)
+  testthat::expect_identical(res$variables[[1]]$name, "1")
+  testthat::expect_identical(res$variables[[1]]$label, "first code")
+  testthat::expect_identical(res$dropped, character(0))
+})
+
+test_that("internal_variables_merge keeps the new value of an extra field that exists in both entries and appends it only once", {
+  new <- list(list(name = "LAB_HDL", label = "", unit = "g"))
+  old <- list(list(name = "LAB_HDL", label = "HDL", unit = "kg", source = "lab"))
+  res <- dsAnalysis:::internal_variables_merge(new, old)
+  v <- res$variables[[1]]
+  testthat::expect_identical(names(v), c("name", "label", "unit", "source"))
+  testthat::expect_identical(v$unit, "g")
+  testthat::expect_identical(v$source, "lab")
+  testthat::expect_identical(v$label, "HDL")
+})

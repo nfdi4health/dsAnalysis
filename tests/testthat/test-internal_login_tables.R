@@ -84,3 +84,39 @@ test_that("internal_login_tables leaves out an append() call that gives no serve
   testthat::expect_identical(res, c(study2 = "CNSIM.CNSIM2"))
   testthat::expect_length(res, 1L)
 })
+
+test_that("internal_login_tables returns one named element per server in the order the append() calls appear", {
+  tmp <- withr::local_tempdir()
+  login_file <- file.path(tmp, "01_DS_Login.R")
+  writeLines(c("builder <- DSI::newDSLoginBuilder()",
+               "builder$append(server = 'sim1', url = 'https://opal1', table = 'CNSIM.CNSIM1')",
+               "builder$append(server = 'sim2', url = 'https://opal2', table = 'CNSIM.CNSIM2')",
+               "builder$append(server = 'sim3', url = 'https://opal3', table = 'CNSIM.CNSIM3')",
+               "logindata <- builder$build()"), login_file)
+  res <- dsAnalysis:::internal_login_tables(login_file)
+  testthat::expect_length(res, 3L)
+  testthat::expect_identical(res, c(sim1 = "CNSIM.CNSIM1", sim2 = "CNSIM.CNSIM2", sim3 = "CNSIM.CNSIM3"))
+  testthat::expect_identical(names(res), c("sim1", "sim2", "sim3"))
+})
+
+test_that("internal_login_tables leaves out append() calls that are not reached with $ on an object", {
+  tmp <- withr::local_tempdir()
+  login_file <- file.path(tmp, "01_DS_Login.R")
+  writeLines(c("DSI::append(server = 'study9', url = 'https://opal9', table = 'CNSIM.CNSIM9')",
+               "builders[['append']](server = 'study8', table = 'CNSIM.CNSIM8')",
+               "builder$append(server = 'study1', url = 'https://opal1', table = 'CNSIM.CNSIM1')"), login_file)
+  res <- dsAnalysis:::internal_login_tables(login_file)
+  testthat::expect_identical(res, c(study1 = "CNSIM.CNSIM1"))
+  testthat::expect_length(res, 1L)
+  testthat::expect_false(any(c("study8", "study9") %in% names(res)))
+})
+
+test_that("internal_login_tables returns an empty character vector when the project has no R/01_DS_Login.R", {
+  project <- withr::local_tempdir()
+  dir.create(file.path(project, "R"), recursive = TRUE)
+  testthat::local_mocked_bindings(here = function(...) file.path(project, ...), .package = "here")
+  res <- dsAnalysis:::internal_login_tables()
+  testthat::expect_identical(res, character(0))
+  testthat::expect_length(res, 0L)
+  testthat::expect_false(file.exists(file.path(project, "R", "01_DS_Login.R")))
+})

@@ -94,3 +94,59 @@ test_that("internal_plan_package_entries keeps the row order of the packages mat
   expect_equal(out$packages, list(dsSurvival = "2.1.0", dsBase = "6.3.5"))
   expect_equal(out$specific, list(study1 = list(dsMediation = "0.1.0")))
 })
+
+test_that("internal_plan_package_entries returns the studies with empty packages and specific lists for a matrix without packages", {
+  on_server <- matrix(logical(0), nrow = 0, ncol = 2,
+                      dimnames = list(character(0), c("study1", "study2")))
+  versions <- matrix(character(0), nrow = 0, ncol = 2, dimnames = dimnames(on_server))
+  out <- internal_plan_package_entries(on_server, versions)
+  expect_equal(out$studies, c("study1", "study2"))
+  expect_equal(out$packages, list())
+  expect_equal(out$specific, list())
+  expect_equal(names(out), c("studies", "packages", "specific"))
+})
+
+test_that("internal_plan_package_entries omits a package that is on no server from both packages and specific", {
+  on_server <- matrix(c(TRUE, TRUE,
+                        FALSE, FALSE), nrow = 2, byrow = TRUE,
+                      dimnames = list(c("dsBase", "dsOld"), c("study1", "study2")))
+  versions <- matrix(c("6.3.5", "6.3.5",
+                       NA, NA), nrow = 2, byrow = TRUE, dimnames = dimnames(on_server))
+  out <- internal_plan_package_entries(on_server, versions)
+  expect_equal(out$packages, list(dsBase = "6.3.5"))
+  expect_equal(names(out$packages), "dsBase")
+  expect_equal(out$specific, list())
+  expect_false("dsOld" %in% names(out$packages))
+})
+
+test_that("internal_plan_package_entries keeps a server without any package in studies but not in specific", {
+  on_server <- matrix(c(TRUE, FALSE), nrow = 1,
+                      dimnames = list("dsBase", c("study1", "study2")))
+  versions <- matrix(c("6.3.5", NA), nrow = 1, dimnames = dimnames(on_server))
+  out <- internal_plan_package_entries(on_server, versions)
+  expect_equal(out$studies, c("study1", "study2"))
+  expect_equal(out$packages, list())
+  expect_equal(out$specific, list(study1 = list(dsBase = "6.3.5")))
+  expect_equal(names(out$specific), "study1")
+})
+
+test_that("internal_plan_package_entries shares the lower version and lists both deviating servers in column order when two versions are equally common", {
+  on_server <- matrix(TRUE, nrow = 1, ncol = 4,
+                      dimnames = list("dsBase", c("study1", "study2", "study3", "study4")))
+  versions <- matrix(c("1.0.0", "1.0.0", "2.0.0", "2.0.0"), nrow = 1,
+                     dimnames = dimnames(on_server))
+  out <- internal_plan_package_entries(on_server, versions)
+  expect_equal(out$packages, list(dsBase = "1.0.0"))
+  expect_equal(names(out$specific), c("study3", "study4"))
+  expect_equal(out$specific, list(study3 = list(dsBase = "2.0.0"),
+                                  study4 = list(dsBase = "2.0.0")))
+})
+
+test_that("internal_plan_package_entries shares the parseable version and lists the server with an unparseable version string", {
+  on_server <- matrix(TRUE, nrow = 1, ncol = 2,
+                      dimnames = list("dsBase", c("study1", "study2")))
+  versions <- matrix(c("1.0.0", "devel"), nrow = 1, dimnames = dimnames(on_server))
+  out <- internal_plan_package_entries(on_server, versions)
+  expect_equal(out$packages, list(dsBase = "1.0.0"))
+  expect_equal(out$specific, list(study2 = list(dsBase = "devel")))
+})

@@ -76,3 +76,22 @@ test_that("internal_variable_facts gives no messages when describing a continuou
   testthat::expect_no_message(res <- dsAnalysis:::internal_variable_facts("D$LAB_TSC", datasources = conns))
   testthat::expect_identical(res$type, "continuous")
 })
+
+test_that("internal_variable_facts returns type other with NULL levels and NULL range when no connections are given", {
+  res <- dsAnalysis:::internal_variable_facts("D$LAB_TSC", datasources = list())
+  testthat::expect_identical(res$type, "other")
+  testthat::expect_null(res$levels)
+  testthat::expect_null(res$range)
+  testthat::expect_identical(names(res), c("type", "levels", "range"))
+})
+
+test_that("internal_variable_facts returns exactly the rounded 25% and 75% values of ds.quantileMean(type = \"combine\") as the range", {
+  setup <- local_cnsim_project()
+  conns <- setup$conns
+  res <- dsAnalysis:::internal_variable_facts("D$LAB_TRIG", datasources = conns)
+  q <- NULL
+  utils::capture.output(q <- suppressMessages(dsBaseClient::ds.quantileMean("D$LAB_TRIG", type = "combine", datasources = conns)))
+  testthat::expect_identical(res$type, "continuous")
+  testthat::expect_true(all(c("25%", "75%") %in% names(q)))
+  testthat::expect_identical(res$range, round(unname(q[c("25%", "75%")]), 2))
+})

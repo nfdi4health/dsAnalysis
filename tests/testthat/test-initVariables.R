@@ -230,3 +230,122 @@ test_that("initVariables leaves out a study whose values are all missing, and a 
   testthat::expect_equal(unlist(by_name$LAB_TSC$studies), c("sim1", "sim3"))
   testthat::expect_length(by_name$LAB_TSC$range, 2)
 })
+
+test_that("initVariables takes labels and category labels from the Opal dictionary and leaves out missing and unknown codes", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  dictionary <- list(
+    labels = list(GENDER = "Sex at birth", PM_BMI_CATEGORICAL = "BMI class"),
+    categories = data.frame(
+      variable = c("GENDER", "GENDER", "GENDER",
+                   "PM_BMI_CATEGORICAL", "PM_BMI_CATEGORICAL", "PM_BMI_CATEGORICAL"),
+      name = c("0", "1", "7", "1", "2", "3"),
+      missing = c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE),
+      label = c("female", "male", "other", "normal", "overweight", "unknown"),
+      stringsAsFactors = FALSE))
+  testthat::local_mocked_bindings(internal_opal_dictionary = function(connection, table, locale) dictionary)
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns), "Wrote 11 variables")
+  written <- yaml::read_yaml(path)$variables
+  by_name <- stats::setNames(written, vapply(written, function(v) v$name, character(1)))
+  
+  gender <- by_name$GENDER
+  testthat::expect_equal(gender$label, "Sex at birth")
+  #### "7" is in the dictionary but not a level in the data, so it isn't written
+  testthat::expect_equal(names(gender$categories), c("0", "1"))
+  testthat::expect_equal(unlist(gender$categories, use.names = FALSE), c("female", "male"))
+  testthat::expect_null(gender$missing_codes)
+  
+  bmi <- by_name$PM_BMI_CATEGORICAL
+  testthat::expect_equal(bmi$label, "BMI class")
+  testthat::expect_equal(names(bmi$categories), c("1", "2"))
+  testthat::expect_equal(unlist(bmi$categories, use.names = FALSE), c("normal", "overweight"))
+  testthat::expect_equal(unlist(bmi$missing_codes), "3")
+})
+
+test_that("initVariables passes each server's table from the tables argument, and NA for a server not listed, to internal_opal_dictionary", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  seen <- list()
+  testthat::local_mocked_bindings(internal_opal_dictionary = function(connection, table, locale){
+    seen[[length(seen) + 1]] <<- list(table = table, locale = locale)
+    NULL
+  })
+  testthat::expect_message(dsAnalysis::initVariables(datasources = cnsim$conns,
+                                                     tables = list(sim1 = "P.T1", sim3 = "P.T3"),
+                                                     locale = "fr"),
+                           "No Opal dictionary read for sim1, sim2, sim3")
+  testthat::expect_length(seen, 3)
+  testthat::expect_equal(vapply(seen, function(s) s$table, character(1)),
+                         c("P.T1", NA_character_, "P.T3"))
+  testthat::expect_equal(unique(vapply(seen, function(s) s$locale, character(1))), "fr")
+})
+
+test_that("initVariables lists only the studies whose columns hold the variable", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  cols <- colnames(cnsim$real$sim1)
+  testthat::local_mocked_bindings(
+    ds.colnames = function(x, datasources) stats::setNames(
+      list(cols, setdiff(cols, "LAB_TSC"), cols), names(datasources)),
+    .package = "dsBaseClient")
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns), "Wrote 11 variables")
+  written <- yaml::read_yaml(path)$variables
+  testthat::expect_length(written, 11)
+  by_name <- stats::setNames(written, vapply(written, function(v) v$name, character(1)))
+  testthat::expect_equal(unlist(by_name$LAB_TSC$studies), c("sim1", "sim3"))
+  testthat::expect_equal(unlist(by_name$LAB_HDL$studies), c("sim1", "sim2", "sim3"))
+})
+
+test_that("initVariables takes the label from the first dictionary that has a non-empty one and falls back to the data's attributes", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  no_categories <- data.frame(variable = character(0), name = character(0),
+                              missing = logical(0), label = character(0),
+                              stringsAsFactors = FALSE)
+  testthat::local_mocked_bindings(internal_opal_dictionary = function(connection, table, locale){
+    if (identical(table, "P.A")) return(list(labels = list(GENDER = ""), categories = no_categories))
+    if (identical(table, "P.B")) return(list(labels = list(GENDER = "Sex from B"), categories = no_categories))
+    NULL
+  })
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns,
+                                                             tables = list(sim1 = "P.A", sim2 = "P.B")),
+                           "Wrote 11 variables")
+  written <- yaml::read_yaml(path)$variables
+  by_name <- stats::setNames(written, vapply(written, function(v) v$name, character(1)))
+  #### sim1's dictionary has an empty label for GENDER, so sim2's is used
+  testthat::expect_equal(by_name$GENDER$label, "Sex from B")
+  #### no dictionary knows LAB_TSC: the label comes from the data's attributes
+  testthat::expect_equal(by_name$LAB_TSC$label, "Total Serum Cholesterol")
+  #### the dictionaries carry no categories, so the category labels stay empty
+  testthat::expect_equal(names(by_name$GENDER$categories), c("0", "1"))
+  testthat::expect_equal(unlist(by_name$GENDER$categories, use.names = FALSE), c("", ""))
+})
+
+test_that("initVariables run twice in a row writes the identical file", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns), "Wrote 11 variables")
+  first <- readLines(path)
+  testthat::expect_message(dsAnalysis::initVariables(datasources = cnsim$conns), "Wrote 11 variables")
+  testthat::expect_equal(readLines(path), first)
+  testthat::expect_length(yaml::read_yaml(path)$variables, 11)
+})
+
+test_that("initVariables without datasources finds the connections of the session and writes the file", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  assign("conns", cnsim$conns, envir = globalenv())
+  withr::defer(rm("conns", envir = globalenv()))
+  testthat::expect_message(path <- dsAnalysis::initVariables(), "Wrote 11 variables")
+  testthat::expect_equal(path, file.path(cnsim$project, "config/variables.yml"))
+  written <- yaml::read_yaml(path)$variables
+  testthat::expect_length(written, 11)
+  testthat::expect_equal(sort(vapply(written, function(v) v$name, character(1))),
+                         sort(colnames(cnsim$real$sim1)))
+})
