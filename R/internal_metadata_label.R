@@ -1,10 +1,11 @@
 #### a variable's label from its server-side attributes
 #' @title Read a variable's label through DataSHIELD
 #' @description Returns the label a server attached to a variable, as dsBaseClient's ds.metadata() reports it.
-#' @details This function calls dsBaseClient::ds.metadata() to retrieve metadata (including any label) for the variable from each datasource, wrapped in tryCatch so errors yield NULL instead of stopping execution. Any Opal-style language prefix, e.g. "(en) ", is stripped locally in R from each returned label. Only non-disclosive attributes are returned by the server function ds.metadata(); label extraction and cleanup happen client-side after that call.
+#' @details Calls dsBaseClient::ds.metadata() for the variable on each datasource, wrapped in tryCatch so a server-side error yields NULL instead of stopping execution. If language is supplied, labels are first restricted to those whose Opal-style prefix matches, e.g. "(en)", falling back to all labels if none match. Any language prefix is then stripped locally in R, and the first non-empty label found (in datasource order) is returned. No files are written; this function only reads metadata already produced by the server function ds.metadata().
 #' @param x The variable on the servers, e.g. "D$LAB_TSC".
-#' @param datasources A list of DSI::DSConnection-class objects to ask; the first non-empty label is used.
-#' @return A character string, empty if no study has a label.
+#' @param datasources A list of DSI::DSConnection-class objects representing the DataSHIELD connections to query; the first datasource with a usable label wins.
+#' @param language Optional language code, e.g. "en", used to keep only labels tagged with a matching Opal-style prefix such as "(en)"; if NULL (the default) or no label matches, all labels are considered.
+#' @return A character string with the first non-empty label found across datasources (after optional language filtering and prefix removal), or "" if no study returns a usable label.
 internal_metadata_label <- function(x, datasources, language = NULL){
 
   metadata <- tryCatch(dsBaseClient::ds.metadata(x, datasources = datasources), error = function(e) NULL)
