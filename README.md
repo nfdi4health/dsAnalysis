@@ -219,7 +219,7 @@ Once per project repository on GitHub:
    - **An Anthropic organization** (paid per use, e.g. for a team): in the
      Anthropic Console, a service account for the repository and a
      federation rule for the workflow (claim `job_workflow_ref`, naming
-     `nfdi4health/datashield-workflows/.github/workflows/datashield-analysis-suggest.yml@refs/heads/main`),
+     `nfdi4health/datashield-workflows/.github/workflows/datashield-analysis-suggest.yml@refs/tags/v1`),
      see
      [Claude setup](https://github.com/nfdi4health/datashield-workflows/blob/main/docs/claude-setup.qmd),
      and these repository secrets:
