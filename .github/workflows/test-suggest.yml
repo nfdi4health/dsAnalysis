@@ -2,6 +2,8 @@ name: Test Suggestions
 
 on:
   pull_request:
+    # ready_for_review: drafts are skipped until marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [dev]
     paths: ['R/**']
   workflow_dispatch:
@@ -11,6 +13,10 @@ on:
         type: choice
         options: [changed, all]
         default: changed
+      subscription:
+        description: 'Run on the Claude subscription (secret CLAUDE_CODE_OAUTH_TOKEN) instead of the API'
+        type: boolean
+        default: false
 jobs:
   suggest-docs:   # id kept from before (check names stay the same)
     permissions:
@@ -24,15 +30,12 @@ jobs:
     with:
       review-scope: ${{ inputs.scope || 'changed' }}
       datashield-type: utility   # an analyst-side helper, neither client nor server
+      subscription-logins: FlorianSchw
     secrets:
-      anthropic-organization-id: ${{ secrets.ANTHROPIC_ORG_ID }}
+      # Empty organization ID + the subscription token: the run goes through Claude Code on the subscription.
+      anthropic-organization-id: ${{ !inputs.subscription && secrets.ANTHROPIC_ORG_ID || '' }}
       anthropic-service-account-id: ${{ secrets.ANTHROPIC_SVAC_ID }}
       anthropic-federation-rule-id: ${{ secrets.ANTHROPIC_FDRL_TESTS }}
+      claude-code-oauth-token: ${{ inputs.subscription && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
       app-client-id: ${{ secrets.APP_CLIENT_ID }}
       app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
-
-  keepalive:
-    if: github.event_name == 'schedule'
-    permissions:
-      actions: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main

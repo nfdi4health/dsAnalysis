@@ -107,6 +107,14 @@ section "What dsAnalysis needs":
 6. ~~Add the caller `.github/workflows/datashield-analysis-suggest.yml`~~ (done 2026-10-02) to
    the project template, from
    `../datashield-workflows/examples/datashield-analysis-suggest.yml`.
+6a. ~~Add the caller `.github/workflows/cleanup-suggestion-branch.yml`~~ (done
+   2026-12-02, user) to the project template, from
+   `../datashield-workflows/examples/cleanup-suggestion-branch.yml`: it removes
+   the bot's `bot-suggest/...` branch once its pull request is merged or
+   closed; needs no secret. The project README says so, and the bot's pull
+   request ends with a line on it when it finds this caller
+   (`has_branch_cleanup()` in `datashield-workflows`): keep the file's
+   `uses:` line on `cleanup-suggestion-branch.yml`.
 7. ~~Optional: empty marked blocks the bot fills~~ (done 2026-10-02) —
    - in `main.R`:
      `#### bot-suggest: scripts (updated by datashield-analysis-suggest)`

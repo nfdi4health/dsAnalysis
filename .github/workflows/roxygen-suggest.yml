@@ -2,6 +2,8 @@ name: Roxygen Doc Suggestions
 
 on:
   pull_request:
+    # ready_for_review: drafts are skipped until marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [dev]
     paths: ['R/**']
   workflow_dispatch:
@@ -30,9 +32,3 @@ jobs:
       anthropic-federation-rule-id: ${{ secrets.ANTHROPIC_FDRL_ROXYGEN }}
       app-client-id: ${{ secrets.APP_CLIENT_ID }}
       app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
-
-  keepalive:
-    if: github.event_name == 'schedule'
-    permissions:
-      actions: write
-    uses: nfdi4health/datashield-workflows/.github/workflows/workflow-keepalive.yml@main

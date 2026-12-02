@@ -1,6 +1,6 @@
 #' @title Installs DataSHIELD packages and adds them to the project
 #' @description Installs one or more DataSHIELD server-side packages, optionally with a matching client package, into the current renv project and registers them with the local DSLite setup.
-#' @details Resolves package specifications with the internal resolve_dsPackage() helper and installs them with renv::install() into the project found by here::here(), updating that project's renv library and lockfile. Also updates the local DSLite setup via add_dsPackage() and appends the new dependencies to dependencies.R via an internal renv_record() helper. When dsPackage has length greater than one, the function calls itself once per name with no version/ref/source/client options, since those only make sense for a single package.
+#' @details Resolves package specifications with the internal resolve_dsPackage() helper and installs them with renv::install() into the project found by here::here(), updating that project's renv library and lockfile. Also updates the local DSLite setup via add_dsPackage() and appends the new dependencies to dependencies.R via an internal renv_record() helper. Packages used for data import rather than analysis (resourcer) are refused with an error. When dsPackage has length greater than one, the function calls itself once per name with no version/ref/source/client options, since those only make sense for a single package.
 #' @param dsPackage Character vector giving the name(s) of the DataSHIELD server-side package(s) to install; if more than one name is given, version/ref/source/client arguments must be left NULL.
 #' @param version Single character string giving the CRAN/release version of the server package to install; only usable when dsPackage has length one.
 #' @param ref Single character string naming a GitHub branch, tag or commit of the server package to install; only usable when dsPackage has length one.
@@ -40,6 +40,11 @@ install_dsPackage <- function(dsPackage = NULL, version = NULL, ref = NULL, sour
     }
 
     return(invisible(dsPackage))
+  }
+
+  if(dsPackage %in% internal_not_for_dslite()){
+    stop(dsPackage, " is used for data import on the servers, not for analysis, and is not installed for the DSLite setup.",
+         call. = FALSE)
   }
 
   packages <- internal_resolve_dsPackage(dsPackage, version = version, ref = ref, source = source,

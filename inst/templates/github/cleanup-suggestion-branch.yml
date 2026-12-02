@@ -1,0 +1,17 @@
+name: Cleanup Suggestion Branch
+
+# Removes the branch of a bot's pull request (bot-suggest/...) once that
+# pull request is merged or closed, so no old branches pile up. Your own
+# branches are never touched. Nothing is lost: what you merged is in your
+# branch, and a change to config/analysis-plan.yml brings a new pull
+# request.
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  cleanup:
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: nfdi4health/datashield-workflows/.github/workflows/cleanup-suggestion-branch.yml@main
