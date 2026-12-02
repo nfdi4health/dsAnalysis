@@ -88,3 +88,38 @@ test_that("initProject rejects a non-logical switch_to_proj before the existing-
   testthat::expect_null(err$call)
   testthat::expect_equal(list.files(tmp, all.files = TRUE, no.. = TRUE), "taken")
 })
+
+test_that("initProject writes the project's files, including both workflow callers", {
+  # No network and no package installs: the downloads write a stand-in file
+  # and renv's install steps do nothing; renv::init() itself runs (bare).
+  tmp <- withr::local_tempdir()
+  testthat::local_mocked_bindings(download.file = function(url, destfile, ...){
+    writeLines("stand-in", destfile)
+    invisible(0)
+  })
+  testthat::local_mocked_bindings(install = function(...) invisible(NULL),
+                                  hydrate = function(...) invisible(NULL),
+                                  snapshot = function(...) invisible(NULL),
+                                  .package = "renv")
+
+  project <- suppressMessages(dsAnalysis::initProject(path = tmp, name = "my-analysis"))
+
+  testthat::expect_equal(normalizePath(project), normalizePath(file.path(tmp, "my-analysis")))
+  expected <- c("R/main.R", "R/01_DS_Login.R", "R/99_DSLiteLearning.R", "R/99_package_citations.R",
+                "utils/setup/01_DSLite_Setup.R", "config.yml", "config/analysis-plan.yml",
+                ".github/workflows/datashield-analysis-suggest.yml",
+                ".github/workflows/cleanup-suggestion-branch.yml",
+                "README.md", "dependencies.R", ".Renviron", ".gitignore",
+                "results/tables/placeholder.txt", "results/figures/placeholder.txt",
+                "utils/mock_data/demo_obiba/CNSIM1.rda")
+  testthat::expect_true(all(file.exists(file.path(project, expected))))
+
+  # the clean-up caller calls the shared workflow on closed pull requests;
+  # the analysis bot looks for this `uses:` line to say what happens to its branch
+  cleanup <- readLines(file.path(project, ".github/workflows/cleanup-suggestion-branch.yml"))
+  testthat::expect_true(any(grepl("uses: nfdi4health/datashield-workflows/.github/workflows/cleanup-suggestion-branch.yml@", cleanup, fixed = TRUE)))
+  testthat::expect_true(any(grepl("types: [closed]", cleanup, fixed = TRUE)))
+
+  # credentials stay out of git
+  testthat::expect_true(".Renviron" %in% readLines(file.path(project, ".gitignore")))
+})

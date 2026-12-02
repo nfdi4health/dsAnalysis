@@ -1,6 +1,6 @@
 #' @title Initiate a new project environment dedicated for DataSHIELD analysis
 #' @description Sets up a new local R project pre-configured for DataSHIELD analyses, including folder structure, starter scripts, and environment/config files for switching between live servers and local DSLite testing.
-#' @details Creates the project with usethis::create_project(), manages its dedicated package library with renv (renv::init(), renv::install(), renv::hydrate(), renv::snapshot()), and downloads example CNSIM mock datasets from the dsBaseClient GitHub repository via utils::download.file(). It also writes .Renviron, .gitignore, and config.yml files, and copies in template R scripts, an analysis-plan.yml, a GitHub Actions workflow, a dependencies.R file, and a README; this is purely local project scaffolding and does not contact any DataSHIELD server.
+#' @details Creates the project with usethis::create_project(), manages its dedicated package library with renv (renv::init(), renv::install(), renv::hydrate(), renv::snapshot()), and downloads example CNSIM mock datasets from the dsBaseClient GitHub repository via utils::download.file(). It also writes .Renviron, .gitignore, and config.yml files, and copies in template R scripts, an analysis-plan.yml, two GitHub Actions workflows (the analysis script suggestions and the clean-up of their branches), a dependencies.R file, and a README; this is purely local project scaffolding and does not contact any DataSHIELD server.
 #' @param path Character string giving the local directory in which to create the new project folder, e.g. "~/projects"; the literal value "home" is treated the same as "~" and both are expanded to the user's home directory via fs::path_expand(). If left out, an interactive session asks whether to create the project directly under the home directory and, if confirmed, path is set to "~"; outside an interactive session, or if not confirmed, the function stops without creating anything.
 #' @param name Character string giving the name of the new project; required (the function stops with an error if left NULL), and is used as the name of the new subfolder created under path.
 #' @param switch_to_proj Logical flag indicating whether to activate the newly created project in the current R session via usethis::proj_activate once setup is complete; defaults to FALSE.
@@ -112,6 +112,9 @@ initProject <- function(path,
             to = paste0(new_project_path, "/config/analysis-plan.yml"))
   file.copy(from = internal_find_script("github/datashield-analysis-suggest.yml"),
             to = paste0(new_project_path, "/.github/workflows/datashield-analysis-suggest.yml"))
+  #### ... and the workflow that removes the bot's branch once its pull request is merged or closed
+  file.copy(from = internal_find_script("github/cleanup-suggestion-branch.yml"),
+            to = paste0(new_project_path, "/.github/workflows/cleanup-suggestion-branch.yml"))
 
   #### copies over the project README (credentials, testing mode, help)
   file.copy(from = internal_find_script("utils/README.md"),

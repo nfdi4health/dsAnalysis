@@ -87,6 +87,12 @@ request. The scripts are a starting point: read and adapt them.
 To try the bot's scripts: check out its pull request's branch, set
 `R_CONFIG_ACTIVE = 'testing'`, restart R and run `R/main.R`.
 
+Merging or closing the bot's pull request removes its branch
+(`bot-suggest/...`; the workflow in
+`.github/workflows/cleanup-suggestion-branch.yml` does that). Nothing is
+lost: what you merged is in your branch, and the next change to your plan
+brings a new pull request.
+
 ## Help
 
 Questions, problems, or want help with the setup?
