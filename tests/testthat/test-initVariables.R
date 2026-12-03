@@ -230,3 +230,74 @@ test_that("initVariables leaves out a study whose values are all missing, and a 
   testthat::expect_equal(unlist(by_name$LAB_TSC$studies), c("sim1", "sim3"))
   testthat::expect_length(by_name$LAB_TSC$range, 2)
 })
+
+test_that("initVariables writes the seven-line header naming Claude (the API or a subscription) and the datashield-analysis-suggest workflow", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns), "Wrote 11 variables")
+  lines <- readLines(path)
+  testthat::expect_equal(lines[1], paste0("# Written by dsAnalysis::initVariables() on ", format(Sys.Date()), " from the servers' metadata."))
+  testthat::expect_equal(lines[2], "# The analysis plan (config/analysis-plan.yml) builds on these variables. Its")
+  testthat::expect_equal(lines[3], "# content and this file's (names, labels, categories, ranges, which study has")
+  testthat::expect_equal(lines[4], "# what) are sent to Claude (the API or a subscription) by the")
+  testthat::expect_equal(lines[5], "# datashield-analysis-suggest workflow.")
+  testthat::expect_equal(lines[6], "# Fill in empty labels freely: a re-run keeps them, but not comments.")
+  testthat::expect_equal(lines[7], "# range: the pooled 25% and 75% quantiles, not the minimum and maximum.")
+  testthat::expect_equal(lines[8], "")
+  testthat::expect_equal(lines[9], "variables:")
+  testthat::expect_false(any(grepl("sent to the Claude API", lines, fixed = TRUE)))
+})
+
+test_that("initVariables uses the dictionary labels, category labels and missing codes given through tables", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  seen <- character(0)
+  testthat::local_mocked_bindings(internal_opal_dictionary = function(connection, table, locale = "en"){
+    seen <<- c(seen, table)
+    list(labels = list(GENDER = "Sex at birth", LAB_TSC = ""),
+         categories = data.frame(variable = "GENDER", name = c("0", "1", "9"),
+                                 missing = c(FALSE, FALSE, TRUE),
+                                 label = c("female", "male", "unknown"),
+                                 stringsAsFactors = FALSE))
+  })
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns,
+                                                             tables = list(sim1 = "P.T1", sim2 = "P.T2", sim3 = "P.T3")),
+                           "Wrote 11 variables")
+  testthat::expect_equal(seen, c("P.T1", "P.T2", "P.T3"))
+  written <- yaml::read_yaml(path)$variables
+  by_name <- stats::setNames(written, vapply(written, function(v) v$name, character(1)))
+  testthat::expect_equal(by_name$GENDER$label, "Sex at birth")
+  testthat::expect_equal(by_name$GENDER$categories, list(`0` = "female", `1` = "male"))
+  testthat::expect_equal(unlist(by_name$GENDER$missing_codes), "9")
+  #### a dictionary label that is empty falls back to the data's attributes
+  testthat::expect_equal(by_name$LAB_TSC$label, "Total Serum Cholesterol")
+})
+
+test_that("initVariables writes a variable held by only one study with that study alone", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  columns <- dsBaseClient::ds.colnames("D", datasources = cnsim$conns)
+  testthat::local_mocked_bindings(ds.colnames = function(x, datasources){
+    columns$sim2 <- setdiff(columns$sim2, "LAB_TSC")
+    columns$sim3 <- setdiff(columns$sim3, "LAB_TSC")
+    columns
+  }, .package = "dsBaseClient")
+  testthat::expect_message(path <- dsAnalysis::initVariables(datasources = cnsim$conns), "Wrote 11 variables")
+  written <- yaml::read_yaml(path)$variables
+  by_name <- stats::setNames(written, vapply(written, function(v) v$name, character(1)))
+  testthat::expect_equal(unlist(by_name$LAB_TSC$studies), "sim1")
+  testthat::expect_equal(unlist(by_name$LAB_HDL$studies), c("sim1", "sim2", "sim3"))
+})
+
+test_that("initVariables returns the path invisibly", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  testthat::expect_message(out <- withVisible(dsAnalysis::initVariables(datasources = cnsim$conns)), "Wrote 11 variables")
+  testthat::expect_false(out$visible)
+  testthat::expect_equal(out$value, file.path(cnsim$project, "config/variables.yml"))
+  testthat::expect_true(file.exists(out$value))
+})
