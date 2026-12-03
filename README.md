@@ -194,7 +194,7 @@ stays as it is.
 ### Data protection
 
 The **content of the analysis plan and of `config/variables.yml` is sent
-to the Claude API**: variable names and labels, categories, ranges, which
+to Claude** (through the API or a Claude subscription): variable names and labels, categories, ranges, which
 study has which variable, study names and the steps. Don't put anything
 confidential in them.
 
