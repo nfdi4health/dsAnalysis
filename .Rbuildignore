@@ -10,3 +10,4 @@
 ^CLAUDE\.md$
 ^dsAnalysis_overview\.pptx$
 ^cran-comments\.md$
+^codecov\.yml$
