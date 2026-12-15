@@ -244,3 +244,36 @@ test_that("initMockData writes mock data for two servers whose row counts match 
   testthat::expect_equal(nrow(mock$sim3), nrow(cnsim$real$sim3))
   testthat::expect_false(nrow(mock$sim1) == nrow(mock$sim3))
 })
+
+test_that("two consecutive initMockData runs into different folders produce different random numeric values for the same variable", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  
+  path_a <- dsAnalysis::initMockData(folder_name = "mock-run-a", df = "D", datasources = cnsim$conns[1])
+  path_b <- dsAnalysis::initMockData(folder_name = "mock-run-b", df = "D", datasources = cnsim$conns[1])
+  
+  mock_a <- new.env(); mock_b <- new.env()
+  load(file.path(path_a, "sim1.rda"), envir = mock_a)
+  load(file.path(path_b, "sim1.rda"), envir = mock_b)
+  
+  testthat::expect_identical(colnames(mock_a$sim1), colnames(mock_b$sim1))
+  testthat::expect_equal(nrow(mock_a$sim1), nrow(mock_b$sim1))
+  testthat::expect_false(isTRUE(all.equal(mock_a$sim1$LAB_TSC, mock_b$sim1$LAB_TSC)))
+})
+
+test_that("initMockData creates a folder whose name contains a subdirectory path under utils/mock_data", {
+  testthat::skip_if_not_installed("DSLite")
+  testthat::skip_if_not_installed("dsBase")
+  cnsim <- local_cnsim_project()
+  
+  mock_path <- dsAnalysis::initMockData(folder_name = file.path("nested", "mock-sub"), df = "D",
+                                        datasources = cnsim$conns[2])
+  
+  testthat::expect_equal(mock_path, file.path(cnsim$project, "utils/mock_data", "nested", "mock-sub"))
+  testthat::expect_true(fs::dir_exists(mock_path))
+  testthat::expect_equal(basename(fs::dir_ls(mock_path)), "sim2.rda")
+  mock <- new.env()
+  load(file.path(mock_path, "sim2.rda"), envir = mock)
+  testthat::expect_equal(nrow(mock$sim2), nrow(cnsim$real$sim2))
+})
