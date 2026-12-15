@@ -1,17 +1,15 @@
-#'
 #' @title Function to update the 01_DSLite_Setup.R file
-#' @description XXX
-#' @details XXX.
-#' @return adjusted R Script
-#' @param folder_name the folder where the mock data is stored
-#' @param table_names optional - given new table names
+#' @description Rewrites the project's utils/setup/01_DSLite_Setup.R script so it loads a given set of mock data files and builds the corresponding DSLite server and login objects. Table names are taken from the table_names argument, or else parsed from the existing utils/R/01_DS_Login.R file.
+#' @details Reads all .rda files in utils/mock_data/folder_name (located via here::here()) and the existing utils/setup/01_DSLite_Setup.R file, then rewrites the latter in place with new code blocks for loading mock data, building a DSLite server (DSLite::newDSLiteServer) and constructing the login data frame, using dplyr/tidyr helpers (unnest_wider, mutate, select) and stringr for text parsing. If table_names is not supplied, it is reconstructed by parsing builder$append calls out of utils/R/01_DS_Login.R. This overwrites utils/setup/01_DSLite_Setup.R as a side effect and does not change any object in the R session.
+#' @param folder_name A character string giving the name of the subfolder under utils/mock_data/ (relative to the project root found by here::here()) that contains the .rda mock data files; required, the function stops if left NULL.
+#' @param table_names An optional character vector of table names to associate with the mock data files, in the same order as the files found in folder_name; must have the same length as the number of mock data files, and if omitted the names are parsed instead from utils/R/01_DS_Login.R.
+#' @return Returns NULL invisibly; the function's effect is entirely the side effect of overwriting utils/setup/01_DSLite_Setup.R in the current project with updated code blocks for loading the mock data and setting up the DSLite server and login data.
 #' @import dplyr
 #' @import tidyr
 #' @import tibble
 #' @import here
 #' @import stringr
 #' @export
-#'
 
 update_MockData <- function(folder_name = NULL, table_names = NULL){
 
