@@ -20,6 +20,3 @@ XXX
 \details{
 XXX.
 }
-\author{
-Florian Schwarz for the German Institute of Human Nutrition
-}

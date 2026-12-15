@@ -3,7 +3,6 @@
 #' @description XXX
 #' @details XXX.
 #' @return adjusted R Script
-#' @author Florian Schwarz for the German Institute of Human Nutrition
 #' @param folder_name the folder where the mock data is stored
 #' @param table_names optional - given new table names
 #' @import dplyr

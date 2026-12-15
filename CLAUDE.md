@@ -50,6 +50,11 @@ reusable workflow `datashield-analysis-suggest.yml` in
 - When something depends on `datashield-workflows`, read the referenced file
   there instead of guessing; its `CLAUDE.md` and `dev-notes/` hold the
   design.
+- **No authors in the function help** (user, 2026-12-15): functions
+  carry no `@author` line. People are credited in `DESCRIPTION`
+  (`Authors@R`), and who changed what is in the commit history; the
+  lines only went out of date. Don't add them back, in new functions
+  either.
 
 ## To do
 
@@ -182,7 +187,12 @@ the `paths:` settings of `config/analysis-suggest.yml`):
     Releases are real now (`release-publish.yml`: `dry-run: false`,
     `draft-release: false`), and each one is followed by `cran-submit.yml`
     as a dry run (builds the package, sends nothing, sets no tag), which
-    stays a dry run until dsAnalysis goes to CRAN (item 31).
+    stays a dry run until dsAnalysis goes to CRAN (item 31). Since
+    2026-12-15 a release also moves `dev` forward to `main` (job
+    `update-dev` in `release-publish.yml`; a pull request into `dev`
+    instead when `dev` got commits meanwhile: merge that one with a merge
+    commit). Until then `dev` never got the release commits and still said
+    version `0.0.0.9010`.
     `cran-comments.md` still has placeholders for the check results: fill
     them in before a real submission. On `main`, the CRAN waiting time
     (`cran-waiting-time / waiting-time`) is a required check
@@ -342,7 +352,11 @@ Facts behind these items:
       release check in `release-trigger.yml` run `as-cran` on ubuntu, macOS
       and windows with R release and devel (macOS with R-devel left out:
       no binaries there; R-devel not on pull requests into `dev`, where it
-      took about 22 minutes on ubuntu). `cran-incoming: false` in both until
+      took about 22 minutes on ubuntu). macOS only by hand and in the
+      release check (user, 2026-12-15: about a quarter of the macOS jobs
+      got no runner from GitHub, which fails the run); pull requests into
+      `dev` and the weekly run check ubuntu and windows.
+      `cran-incoming: false` in both until
       dsSupportClient is on CRAN, then switch it back on. The PDF manual is
       built only on Linux and macOS with the released R (on Windows and
       R-devel R CMD check's manual build failed with TinyTeX; decided

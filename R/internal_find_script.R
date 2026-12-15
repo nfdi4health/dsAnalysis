@@ -4,7 +4,6 @@
 #' @param script_name specifies which script is called.
 #' @param package Character string giving the name of the locally installed R package that contains the template files; defaults to "dsAnalysis".
 #' @return A single character string giving the local file system path to the requested template script inside the installed package; no files are created or modified. If the path cannot be resolved, the function throws an error instead of returning a value.
-#' @author Florian Schwarz for the German Institute of Human Nutrition
 #' @import fs
 #' @import usethis
 

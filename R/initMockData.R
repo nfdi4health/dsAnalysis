@@ -5,7 +5,6 @@
 #' @param df String giving the name of the data frame on the server-side to produce mock data from (not a local data.frame object); defaults to "D".
 #' @param datasources A list of DSI::DSConnection-class objects obtained after login; if NULL (the default), the connections found by DSI::datashield.connections_find() are used.
 #' @return Invisibly returns the path (a string) to the newly created folder containing one .rda file per data source; the mock data frames themselves are saved to disk as a side effect rather than returned in R.
-#' @author Florian Schwarz for the German Institute of Human Nutrition
 #' @import dsSupportClient
 #' @import dsBaseClient
 #' @import dplyr

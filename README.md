@@ -1,5 +1,10 @@
 # dsAnalysis
 
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/nfdi4health/dsAnalysis/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/nfdi4health/dsAnalysis/actions/workflows/R-CMD-check.yaml)
+[![codecov](https://codecov.io/gh/nfdi4health/dsAnalysis/graph/badge.svg)](https://app.codecov.io/gh/nfdi4health/dsAnalysis)
+<!-- badges: end -->
+
 dsAnalysis creates DataSHIELD **analysis project** environments. A new
 project comes with a login script for the live servers, a DSLite test
 setup with mock data, `renv`, and a `config.yml` to switch between the
@@ -194,7 +199,7 @@ stays as it is.
 ### Data protection
 
 The **content of the analysis plan and of `config/variables.yml` is sent
-to the Claude API**: variable names and labels, categories, ranges, which
+to Claude** (through the API or a Claude subscription): variable names and labels, categories, ranges, which
 study has which variable, study names and the steps. Don't put anything
 confidential in them.
 
