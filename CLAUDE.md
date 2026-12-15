@@ -50,6 +50,11 @@ reusable workflow `datashield-analysis-suggest.yml` in
 - When something depends on `datashield-workflows`, read the referenced file
   there instead of guessing; its `CLAUDE.md` and `dev-notes/` hold the
   design.
+- **No authors in the function help** (user, 2026-12-15): functions
+  carry no `@author` line. People are credited in `DESCRIPTION`
+  (`Authors@R`), and who changed what is in the commit history; the
+  lines only went out of date. Don't add them back, in new functions
+  either.
 
 ## To do
 

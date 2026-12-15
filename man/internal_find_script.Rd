@@ -20,6 +20,3 @@ This is an internal function which will find the correct path for files.
 \details{
 This function looks up the installed location of a template file within a package's "templates" directory on the analyst's local machine, using fs::path_package(). It does not write, copy, or modify any files; it only returns a path. If the path cannot be resolved (e.g. the package or template file is missing), it stops with an informative error instead of returning an empty string.
 }
-\author{
-Florian Schwarz for the German Institute of Human Nutrition
-}

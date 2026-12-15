@@ -15,7 +15,6 @@
 #' @param locale Language of the labels, e.g. "en"; defaults to "en".
 #' @param file Path of the file to write, relative to the project; defaults to "config/variables.yml".
 #' @return Invisibly returns the path of the written file; the variables are written to it as a side effect.
-#' @author Florian Schwarz for the German Institute of Human Nutrition
 #' @importFrom DSI datashield.connections_find
 #' @importFrom methods is
 #' @examples

@@ -4,7 +4,6 @@
 #' @param dsPackage Character vector of names of the DataSHIELD server-side packages to add to the local DSLite instance; required, the function stops with an error if left NULL.
 #' @param client Character vector of matching client-side package names, one per element of dsPackage; if NULL (the default), each client name is derived by appending "Client" to the corresponding dsPackage name, and an error is raised if the lengths don't match.
 #' @return Returns invisibly NULL if every requested package was already present, otherwise the character vector of newly added dsPackage names (those not already listed). As a side effect it overwrites utils/setup/01_DSLite_Setup.R with updated library calls and server package list, and updates the project's dependencies file via internal_dependencies_set_dsPackages().
-#' @author Florian Schwarz for the German Institute of Human Nutrition
 #' @import stringr
 #' @examples
 #' \dontrun{
