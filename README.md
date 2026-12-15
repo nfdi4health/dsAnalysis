@@ -1,5 +1,10 @@
 # dsAnalysis
 
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/nfdi4health/dsAnalysis/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/nfdi4health/dsAnalysis/actions/workflows/R-CMD-check.yaml)
+[![codecov](https://codecov.io/gh/nfdi4health/dsAnalysis/graph/badge.svg)](https://app.codecov.io/gh/nfdi4health/dsAnalysis)
+<!-- badges: end -->
+
 dsAnalysis creates DataSHIELD **analysis project** environments. A new
 project comes with a login script for the live servers, a DSLite test
 setup with mock data, `renv`, and a `config.yml` to switch between the
