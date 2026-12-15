@@ -7,7 +7,7 @@
 internal_find_script(script_name, package = "dsAnalysis")
 }
 \arguments{
-\item{script_name}{specifies which script is called.}
+\item{script_name}{Character string giving the file name of the template script to locate within the package's installed "templates" directory.}
 
 \item{package}{Character string giving the name of the locally installed R package that contains the template files; defaults to "dsAnalysis".}
 }
