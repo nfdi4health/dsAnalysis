@@ -1,3 +1,5 @@
+# Triage on the API (the repository's Anthropic service account, WIF).
+# Runs from the default branch (main).
 name: Issue Triage
 
 on:
@@ -8,6 +10,9 @@ on:
 
 jobs:
   triage:
+    if: >-
+      ${{ !github.event.issue.pull_request &&
+      (github.event.action != 'labeled' || github.event.label.name == 'bot-triage') }}
     permissions:
       issues: write
       id-token: write
