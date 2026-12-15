@@ -182,7 +182,12 @@ the `paths:` settings of `config/analysis-suggest.yml`):
     Releases are real now (`release-publish.yml`: `dry-run: false`,
     `draft-release: false`), and each one is followed by `cran-submit.yml`
     as a dry run (builds the package, sends nothing, sets no tag), which
-    stays a dry run until dsAnalysis goes to CRAN (item 31).
+    stays a dry run until dsAnalysis goes to CRAN (item 31). Since
+    2026-12-15 a release also moves `dev` forward to `main` (job
+    `update-dev` in `release-publish.yml`; a pull request into `dev`
+    instead when `dev` got commits meanwhile: merge that one with a merge
+    commit). Until then `dev` never got the release commits and still said
+    version `0.0.0.9010`.
     `cran-comments.md` still has placeholders for the check results: fill
     them in before a real submission. On `main`, the CRAN waiting time
     (`cran-waiting-time / waiting-time`) is a required check
