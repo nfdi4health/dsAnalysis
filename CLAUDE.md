@@ -342,7 +342,11 @@ Facts behind these items:
       release check in `release-trigger.yml` run `as-cran` on ubuntu, macOS
       and windows with R release and devel (macOS with R-devel left out:
       no binaries there; R-devel not on pull requests into `dev`, where it
-      took about 22 minutes on ubuntu). `cran-incoming: false` in both until
+      took about 22 minutes on ubuntu). macOS only by hand and in the
+      release check (user, 2026-12-15: about a quarter of the macOS jobs
+      got no runner from GitHub, which fails the run); pull requests into
+      `dev` and the weekly run check ubuntu and windows.
+      `cran-incoming: false` in both until
       dsSupportClient is on CRAN, then switch it back on. The PDF manual is
       built only on Linux and macOS with the released R (on Windows and
       R-devel R CMD check's manual build failed with TinyTeX; decided
