@@ -22,6 +22,3 @@ Builds simulated local datasets that mimic the statistical properties of a serve
 \details{
 The function queries each server for variable missingness, class, and summary statistics (via dsSupportClient::ds.wrapper() calls to ds.numNA and ds.class, plus ds.summaryVars()) and for categorical variable levels (ds.levels()), then simulates continuous variables from rnorm() using the reported means and standard deviations and resamples categorical levels locally with sample(). No raw server-side data is transferred; only aggregate statistics are used to build the mock data, which is saved to disk with save().
 }
-\author{
-Florian Schwarz for the German Institute of Human Nutrition
-}

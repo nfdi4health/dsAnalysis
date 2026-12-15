@@ -33,6 +33,3 @@ project_path <- initProject(path = tmp_dir,
 list.files(project_path)
 }
 }
-\author{
-Florian Schwarz for the German Institute of Human Nutrition
-}

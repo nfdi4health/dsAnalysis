@@ -32,6 +32,3 @@ Reads and rewrites the local file utils/setup/01_DSLite_Setup.R (located via her
 ## }
 }
 }
-\author{
-Florian Schwarz for the German Institute of Human Nutrition
-}

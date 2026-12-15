@@ -46,6 +46,3 @@ The file's content (names, labels, categories, ranges, which study has what) is 
 initVariables(df = "D", datasources = conns)
 }
 }
-\author{
-Florian Schwarz for the German Institute of Human Nutrition
-}
