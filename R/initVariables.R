@@ -8,7 +8,7 @@
 #'   \item labels, category labels and missing-value codes: the Opal dictionary of each study's table (opalr, needs the "view dictionary" permission; the table is read from R/01_DS_Login.R or given in tables); where it can't be read, the variable label from ds.metadata(); category labels then stay empty.
 #' }
 #' If config/variables.yml exists, labels you filled in and fields you added are kept; variables no longer on any server are dropped, with a message. Comments in the file are not kept: it gets a new header on every run.
-#' The file's content (names, labels, categories, ranges, which study has what) is sent to the Claude API by the datashield-analysis-suggest workflow, together with the analysis plan.
+#' The file's content (names, labels, categories, ranges, which study has what) is sent to Claude (the API or a subscription) by the datashield-analysis-suggest workflow, together with the analysis plan.
 #' @param df String naming the data frame as it exists on each server (e.g. "D"), not a local R data frame; used to build `df$variable` expressions passed to the server; defaults to "D".
 #' @param datasources A list of DSI::DSConnection-class objects obtained after login; if NULL (the default), the connections found by DSI::datashield.connections_find() are used.
 #' @param tables Optional named character vector, server name to Opal table ("project.table"), for reading the dictionaries; by default read from R/01_DS_Login.R.
@@ -103,7 +103,8 @@ initVariables <- function(df = "D", datasources = NULL, tables = NULL, locale = 
     paste0("# Written by dsAnalysis::initVariables() on ", format(Sys.Date()), " from the servers' metadata."),
     "# The analysis plan (config/analysis-plan.yml) builds on these variables. Its",
     "# content and this file's (names, labels, categories, ranges, which study has",
-    "# what) are sent to the Claude API by the datashield-analysis-suggest workflow.",
+    "# what) are sent to Claude (the API or a subscription) by the",
+    "# datashield-analysis-suggest workflow.",
     "# Fill in empty labels freely: a re-run keeps them, but not comments.",
     "# range: the pooled 25% and 75% quantiles, not the minimum and maximum.",
     ""

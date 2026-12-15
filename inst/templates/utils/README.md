@@ -71,7 +71,7 @@ request. The scripts are a starting point: read and adapt them.
 - **The studies' packages:** `dsAnalysis::initPlanPackages(datasources = conns)`
   writes the plan's `studies`, `packages` and `study-specific-packages`
   from the servers (package names and versions only).
-- **What is sent to the Claude API:** the content of the plan and of
+- **What is sent to Claude (the API or your subscription):** the content of the plan and of
   `config/variables.yml` (variable names, labels, categories, ranges,
   study names, steps). Don't put anything confidential in them.
 - **What is never sent:** your data, credentials and `R/01_DS_Login.R`.
